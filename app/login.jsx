@@ -1,0 +1,87 @@
+import { Link, Redirect, useRouter } from "expo-router";
+import { useState } from "react";
+import { Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { ActionButton, Field, Heading, Notice, Page } from "../src/mobile/components";
+import { useSession } from "../src/mobile/SessionContext";
+import { theme } from "../src/mobile/theme";
+
+export default function LoginScreen() {
+  const router = useRouter();
+  const { user, login } = useSession();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  if (user) return <Redirect href="/(tabs)" />;
+
+  async function submit() {
+    setError("");
+    if (!email.trim() || !password) {
+      setError("Informe seu e-mail e sua senha.");
+      return;
+    }
+    setBusy(true);
+    try {
+      await login(email, password);
+      router.replace("/(tabs)");
+    } catch (requestError) {
+      setError(requestError.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Page style={styles.page}>
+      <View style={styles.brand}>
+        <Image accessibilityLabel="Logo CallMed" source={require("../assets/logo.png")} style={styles.logo} />
+        <Text style={styles.brandName}>CallMed</Text>
+      </View>
+      <Heading
+        eyebrow="Cuidado conectado, sempre perto"
+        title="Entre na sua conta"
+        description="Acesse seu perfil e continue seu atendimento."
+      />
+      <Notice error>{error}</Notice>
+      <Field
+        autoCapitalize="none"
+        keyboardType="email-address"
+        label="E-mail"
+        onChangeText={setEmail}
+        placeholder="voce@email.com"
+        value={email}
+      />
+      <Field
+        label="Senha"
+        onChangeText={setPassword}
+        placeholder="Sua senha"
+        secureTextEntry
+        value={password}
+      />
+      <ActionButton label="Entrar" loading={busy} onPress={submit} />
+      <View style={styles.switchRow}>
+        <Text style={styles.switchText}>Ainda não tem conta?</Text>
+        <Link asChild href="/register">
+          <Pressable accessibilityRole="link">
+            <Text style={styles.link}>Criar conta</Text>
+          </Pressable>
+        </Link>
+      </View>
+      <Text style={styles.privacy}>
+        Sua sessão é guardada no armazenamento seguro do dispositivo.
+      </Text>
+    </Page>
+  );
+}
+
+const styles = StyleSheet.create({
+  page: { justifyContent: "center", paddingVertical: 36 },
+  brand: { flexDirection: "row", alignItems: "center", gap: 10, marginBottom: 14 },
+  logo: { width: 42, height: 42, borderRadius: 10 },
+  brandName: { color: theme.colors.text, fontSize: 20, fontWeight: "800" },
+  switchRow: { flexDirection: "row", justifyContent: "center", gap: 7, marginTop: 4 },
+  switchText: { color: theme.colors.secondary, fontSize: 15 },
+  link: { color: theme.colors.primaryDark, fontSize: 15, fontWeight: "700" },
+  privacy: { marginTop: 12, color: theme.colors.secondary, fontSize: 13, lineHeight: 19, textAlign: "center" },
+});

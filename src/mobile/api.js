@@ -1,0 +1,69 @@
+import * as SecureStore from "expo-secure-store";
+import { DeviceEventEmitter } from "react-native";
+
+const API_URL = (
+  process.env.EXPO_PUBLIC_API_URL || "http://10.0.2.2:5000/api"
+).replace(/\/+$/, "");
+const TOKEN_KEY = "callmed_token";
+const USER_KEY = "callmed_user";
+
+export async function apiRequest(path, options = {}) {
+  const token = await SecureStore.getItemAsync(TOKEN_KEY);
+  const headers = {
+    Accept: "application/json",
+    "Content-Type": "application/json",
+    ...options.headers,
+  };
+  if (token) headers.Authorization = `Bearer ${token}`;
+
+  let response;
+  try {
+    response = await fetch(`${API_URL}${path}`, { ...options, headers });
+  } catch {
+    throw new Error(
+      "Não foi possível conectar à API. Verifique a URL do backend e a conexão de rede.",
+    );
+  }
+
+  const data =
+    response.status === 204 ? null : await response.json().catch(() => null);
+  if (response.status === 401) {
+    await clearSession();
+    DeviceEventEmitter.emit("callmed:unauthorized");
+    throw new Error(data?.erro || "Sessão expirada. Entre novamente.");
+  }
+  if (!response.ok) {
+    throw new Error(data?.erro || "Não foi possível concluir a solicitação.");
+  }
+  return data;
+}
+
+export async function saveSession(result) {
+  if (!result?.token || !result?.usuario) {
+    throw new Error("A API não retornou os dados necessários para iniciar a sessão.");
+  }
+  await SecureStore.setItemAsync(TOKEN_KEY, result.token);
+  await SecureStore.setItemAsync(USER_KEY, JSON.stringify(result.usuario));
+  return result.usuario;
+}
+
+export async function getStoredSession() {
+  const [token, serializedUser] = await Promise.all([
+    SecureStore.getItemAsync(TOKEN_KEY),
+    SecureStore.getItemAsync(USER_KEY),
+  ]);
+  if (!token || !serializedUser) return null;
+  try {
+    return { token, user: JSON.parse(serializedUser) };
+  } catch {
+    await clearSession();
+    return null;
+  }
+}
+
+export async function clearSession() {
+  await Promise.all([
+    SecureStore.deleteItemAsync(TOKEN_KEY),
+    SecureStore.deleteItemAsync(USER_KEY),
+  ]);
+}
