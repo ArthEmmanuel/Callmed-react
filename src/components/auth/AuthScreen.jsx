@@ -3,7 +3,11 @@ import Brand from "../Brand.jsx";
 import Button from "../ui/Button.jsx";
 import Feedback from "../ui/Feedback.jsx";
 import DoctorFields from "./DoctorFields.jsx";
-import { DEMO_ACCOUNTS } from "../../constants/demoAccounts.js";
+import {
+  DEMO_ACCOUNTS,
+  DEMO_API_URL,
+  DEMO_IS_SANDBOX,
+} from "../../constants/demoAccounts.js";
 
 export default function AuthScreen({
   mode,
@@ -144,18 +148,22 @@ export default function AuthScreen({
               {DEMO_ACCOUNTS.length ? (
                 <>
                   <p>
-                    Selecione um perfil para preencher o formulário. A
-                    autenticação continua sendo validada pelo backend local.
+                    {DEMO_IS_SANDBOX
+                      ? "Acesse o sandbox com dados fictícios. Nenhuma alteração afeta os dados de produção."
+                      : "Entre nos perfis de demonstração disponíveis somente no ambiente local."}
                   </p>
                   <div className="demo-account-list">
                     {DEMO_ACCOUNTS.map((account) => (
                       <button
-                        aria-label={`Preencher acesso ${account.label}`}
+                        aria-label={`Entrar como ${account.label} de demonstração`}
                         className="demo-account"
+                        disabled={busy}
                         key={account.id}
                         onClick={() => {
-                          setEmail(account.email);
-                          setPassword(account.password);
+                          onLogin({
+                            demoRole: account.id,
+                            apiBaseUrl: DEMO_API_URL,
+                          });
                         }}
                         type="button"
                       >
@@ -164,8 +172,11 @@ export default function AuthScreen({
                         </span>
                         <span className="demo-account-copy">
                           <strong>{account.label} · {account.name}</strong>
-                          <span>Login: {account.email}</span>
-                          <span>Senha: {account.password}</span>
+                          <span>
+                            {DEMO_IS_SANDBOX
+                              ? "Sandbox isolado · dados fictícios"
+                              : "Demonstração local"}
+                          </span>
                         </span>
                         <span aria-hidden="true" className="demo-account-arrow">
                           →

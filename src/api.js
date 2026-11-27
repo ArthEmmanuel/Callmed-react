@@ -4,8 +4,11 @@ const API_URL = (
     ? "http://127.0.0.1:5000/api"
     : "https://callmed-backend.onrender.com/api")
 ).replace(/\/+$/, "");
+const API_URL_STORAGE_KEY = "callmed_api_url";
+const DEMO_SESSION_STORAGE_KEY = "callmed_demo_session";
 
 export async function apiRequest(path, options = {}) {
+  const { apiBaseUrl, ...requestOptions } = options;
   const headers = {
     Accept: "application/json",
     "Content-Type": "application/json",
@@ -18,7 +21,12 @@ export async function apiRequest(path, options = {}) {
 
   let response;
   try {
-    response = await fetch(`${API_URL}${path}`, { ...options, headers });
+    const activeApiUrl =
+      apiBaseUrl || localStorage.getItem(API_URL_STORAGE_KEY) || API_URL;
+    response = await fetch(`${activeApiUrl}${path}`, {
+      ...requestOptions,
+      headers,
+    });
   } catch {
     throw new Error(
       "Não foi possível conectar à API. Verifique a URL do backend e sua conexão.",
@@ -29,8 +37,7 @@ export async function apiRequest(path, options = {}) {
     response.status === 204 ? null : await response.json().catch(() => null);
   if (response.status === 401) {
     if (token) {
-      localStorage.removeItem("callmed_token");
-      localStorage.removeItem("callmed_user");
+      clearSession();
       window.dispatchEvent(new Event("callmed:unauthorized"));
     }
     throw new Error(data?.erro || "Sessão expirada. Entre novamente.");
@@ -41,16 +48,29 @@ export async function apiRequest(path, options = {}) {
   return data;
 }
 
-export function saveSession(result) {
+export function saveSession(result, apiBaseUrl) {
   if (!result?.token || !result?.usuario) {
     throw new Error("A API não retornou os dados necessários para iniciar a sessão.");
   }
   localStorage.setItem("callmed_token", result.token);
   localStorage.setItem("callmed_user", JSON.stringify(result.usuario));
+  if (apiBaseUrl) {
+    localStorage.setItem(API_URL_STORAGE_KEY, apiBaseUrl);
+    localStorage.setItem(DEMO_SESSION_STORAGE_KEY, "true");
+  } else {
+    localStorage.removeItem(API_URL_STORAGE_KEY);
+    localStorage.removeItem(DEMO_SESSION_STORAGE_KEY);
+  }
   return result.usuario;
 }
 
 export function clearSession() {
   localStorage.removeItem("callmed_token");
   localStorage.removeItem("callmed_user");
+  localStorage.removeItem(API_URL_STORAGE_KEY);
+  localStorage.removeItem(DEMO_SESSION_STORAGE_KEY);
+}
+
+export function isDemoSession() {
+  return localStorage.getItem(DEMO_SESSION_STORAGE_KEY) === "true";
 }

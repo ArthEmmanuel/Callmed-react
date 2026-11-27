@@ -1,4 +1,11 @@
-import { apiRequest, clearSession, saveSession } from "../api.js";
+import {
+  apiRequest,
+  clearSession,
+  isDemoSession,
+  saveSession,
+} from "../api.js";
+
+export { isDemoSession };
 
 export function getStoredUser() {
   try {
@@ -13,14 +20,18 @@ export async function getCurrentProfile(userId) {
   return apiRequest(`/perfil/${encodeURIComponent(userId)}`);
 }
 
-export async function authenticate(email, password) {
+export async function authenticate(email, password, apiBaseUrl, demoRole) {
   clearSession();
   try {
-    const result = await apiRequest("/login", {
+    const loginPath = demoRole
+      ? `/demo-login/${encodeURIComponent(demoRole)}`
+      : "/login";
+    const result = await apiRequest(loginPath, {
       method: "POST",
-      body: JSON.stringify({ email, senha: password }),
+      body: JSON.stringify(demoRole ? {} : { email, senha: password }),
+      ...(apiBaseUrl ? { apiBaseUrl } : {}),
     });
-    const user = saveSession(result);
+    const user = saveSession(result, apiBaseUrl);
     const profile = await getCurrentProfile(user.id);
     return { ...user, ...profile };
   } catch (error) {

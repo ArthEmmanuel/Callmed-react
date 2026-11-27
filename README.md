@@ -35,15 +35,26 @@ npm run dev
 
 Abra `http://localhost:5173`. `VITE_API_URL` deve apontar para a API com o
 sufixo `/api`; o valor de exemplo aponta para `http://127.0.0.1:5000/api`.
-Os três acessos de demonstração funcionam apenas com o servidor local
-`run_demo.py` do backend. Esse servidor usa dados em memória e não deve ser
-publicado; em produção, o login valida contas reais armazenadas no MongoDB.
+Localmente, os três botões de demonstração usam o servidor `run_demo.py`.
+
+Para mostrar os mesmos botões no site publicado, configure
+o serviço Render `callmed-demo`, criado por `render.yaml`; o frontend usa
+`https://callmed-demo.onrender.com/api` por padrão. Se o Render atribuir outro
+domínio, defina `VITE_DEMO_API_URL` com a URL `/api` desse serviço. Ele usa
+apenas dados fictícios em memória, não tem `MONGO_URI` e não se conecta ao
+banco de produção. Nunca aponte a URL de demonstração para a API principal. A
+API publicada continua autenticando usuários reais do MongoDB; os botões
+sandbox autenticam somente no serviço isolado e suas alterações são
+descartadas quando a instância reinicia.
 
 ## Publicação no Netlify
 
 Conecte este repositório ao Netlify. O `netlify.toml` configura `npm run build`,
 a pasta `dist` e o fallback para rotas do React. Configure a variável de build
 `VITE_API_URL` com a URL HTTPS do serviço Render, terminada em `/api`.
+Se o Render atribuir outro domínio ao serviço sandbox, configure
+`VITE_DEMO_API_URL` com a URL `/api` desse serviço. Não aponte essa variável
+para a API de produção.
 O serviço Render precisa estar conectado ao MongoDB e o `CORS_ORIGINS` do
 backend deve conter a origem pública do Netlify. Contas de demonstração não
 são provisionadas no banco de produção; pacientes e médicos podem criar uma

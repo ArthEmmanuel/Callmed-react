@@ -6,6 +6,7 @@ import {
   authenticate,
   getCurrentProfile,
   getStoredUser,
+  isDemoSession,
   logout,
   registerAccount,
 } from "./services/auth.js";
@@ -59,16 +60,41 @@ export default function App() {
     };
   }, []);
 
-  async function handleLogin(event) {
-    event.preventDefault();
+  async function handleLogin(eventOrCredentials) {
+    const isDemoLogin =
+      typeof eventOrCredentials?.demoRole === "string" &&
+      typeof eventOrCredentials?.apiBaseUrl === "string";
+    const isQuickLogin =
+      isDemoLogin ||
+      typeof eventOrCredentials?.email === "string" &&
+        typeof eventOrCredentials?.password === "string";
+    if (!isQuickLogin) eventOrCredentials.preventDefault();
     setAuthError("");
     setAuthNotice("");
     setAuthBusy(true);
-    const form = new FormData(event.currentTarget);
-    const email = String(form.get("email") || "").trim();
-    const password = String(form.get("password") || "");
+    const form = isQuickLogin
+      ? null
+      : new FormData(eventOrCredentials.currentTarget);
+    const email = String(
+      isDemoLogin
+        ? ""
+        : isQuickLogin
+          ? eventOrCredentials.email
+          : form.get("email") || "",
+    ).trim();
+    const password = String(
+      isDemoLogin
+        ? ""
+        : isQuickLogin
+          ? eventOrCredentials.password
+          : form.get("password") || "",
+    );
+    const apiBaseUrl = isQuickLogin ? eventOrCredentials.apiBaseUrl : undefined;
+    const demoRole = isDemoLogin ? eventOrCredentials.demoRole : undefined;
     try {
-      setSession({ user: await authenticate(email, password) });
+      setSession({
+        user: await authenticate(email, password, apiBaseUrl, demoRole),
+      });
     } catch (error) {
       setAuthError(error.message);
     } finally {
@@ -147,16 +173,35 @@ export default function App() {
   }
 
   const role = userRole(session.user);
+  const demoSession = isDemoSession();
   if (role === "admin") {
-    return <AdminDashboard onLogout={handleLogout} user={session.user} />;
+    return (
+      <>
+        {demoSession && (
+          <aside className="sandbox-session-banner" role="status">
+            Demonstração com dados fictícios e temporários; nada altera a
+            produção.
+          </aside>
+        )}
+        <AdminDashboard onLogout={handleLogout} user={session.user} />
+      </>
+    );
   }
 
   return (
-    <CarePortal
-      onLogout={handleLogout}
-      onUserUpdate={handleUserUpdate}
-      role={role}
-      user={session.user}
-    />
+    <>
+      {demoSession && (
+        <aside className="sandbox-session-banner" role="status">
+          Demonstração com dados fictícios e temporários; nada altera a
+          produção.
+        </aside>
+      )}
+      <CarePortal
+        onLogout={handleLogout}
+        onUserUpdate={handleUserUpdate}
+        role={role}
+        user={session.user}
+      />
+    </>
   );
 }
