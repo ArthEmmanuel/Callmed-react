@@ -1,0 +1,63 @@
+:root {
+  font-family: "Inter", sans-serif;
+  color: #171b43;
+  background: #f4f6fc;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  font-optical-sizing: auto;
+  font-weight: 400;
+
+  --ink: #171b43;
+  --muted: #626c8c;
+  --line: #dce7fb;
+  --line-control: #e0e4f1;
+  --primary: #5140e8;
+  --primary-dark: #3422bb;
+  --primary-soft: rgba(81, 64, 232, 0.08);
+  --paper: #fff;
+  --surface-control: #f9faff;
+  --red: #b4314c;
+  --success: #16a879;
+  --success-ink: #147253;
+  --success-soft: #d9f4e9;
+  --warning: #f0b429;
+  --shadow: rgba(59, 80, 145, 0.1);
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --font-title: "Plus Jakarta Sans", sans-serif;
+  --color-brand-deep: #17105a;
+  --color-brand-indigo: #3422bb;
+  --color-brand-violet: #4d36f5;
+  --color-accent-cyan: #20c9d2;
+  --color-accent-mint: #42e4ce;
+  --gradient-page:
+    radial-gradient(ellipse at 5% 16%, rgba(91, 112, 255, 0.08), transparent 28%),
+    radial-gradient(ellipse at 96% 62%, rgba(31, 190, 214, 0.1), transparent 30%),
+    linear-gradient(180deg, #f8fbff 0%, #edf6ff 100%);
+  --gradient-auth:
+    radial-gradient(ellipse at 82% 14%, rgba(30, 222, 209, 0.34), transparent 28%),
+    radial-gradient(ellipse at 4% 100%, rgba(88, 83, 255, 0.85), transparent 46%),
+    linear-gradient(145deg, var(--color-brand-deep) 0%, var(--color-brand-indigo) 54%, var(--color-brand-violet) 100%);
+  --gradient-portal:
+    radial-gradient(ellipse at 80% -30%, rgba(42, 207, 216, 0.28), transparent 32%),
+    linear-gradient(112deg, #21106e 0%, #3822ca 55%, #5140f4 100%);
+  --gradient-action: linear-gradient(105deg, #4f3df0, #713aff);
+  --gradient-action-hover: linear-gradient(105deg, #4330e2, #6530f2);
+  --shadow-auth: 0 30px 90px rgba(39, 43, 104, 0.14);
+  --shadow-auth-card: 0 12px 24px rgba(39, 43, 104, 0.1);
+  --shadow-panel: 0 10px 30px rgba(59, 80, 145, 0.07);
+  --shadow-portal: 0 10px 30px rgba(41, 32, 146, 0.2);
+  --shadow-action: 0 10px 22px rgba(90, 67, 240, 0.24);
+  --shadow-action-hover: 0 14px 26px rgba(90, 67, 240, 0.3);
+  --focus-ring: 0 0 0 4px rgba(102, 85, 245, 0.12);
+  --radius-panel: 18px;
+  --radius-card: 14px;
+  --radius-field: 13px;
+  --transition-control: border-color 0.2s ease-in-out, box-shadow 0.2s ease-in-out, background 0.2s ease-in-out;
+  --transition-interaction: background 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease;
+}

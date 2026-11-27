@@ -1,0 +1,192 @@
+import { useState } from "react";
+import Brand from "../Brand.jsx";
+import Button from "../ui/Button.jsx";
+import Feedback from "../ui/Feedback.jsx";
+import DoctorFields from "./DoctorFields.jsx";
+import { DEMO_ACCOUNTS } from "../../constants/demoAccounts.js";
+
+export default function AuthScreen({
+  mode,
+  setMode,
+  error,
+  notice,
+  busy,
+  onLogin,
+  onRegister,
+}) {
+  const registering = mode === "cadastro";
+  const [accountType, setAccountType] = useState("paciente");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+
+  return (
+    <main className="auth-layout">
+      <section className="auth-aside">
+        <Brand light />
+        <div className="aside-copy">
+          <p className="eyebrow">CUIDADO CONECTADO, SEMPRE PERTO</p>
+          <h1>Conectando pessoas ao cuidado ideal.</h1>
+          <p>
+            Mais praticidade para cuidar da sua saúde e estar sempre perto de
+            quem cuida de você.
+          </p>
+        </div>
+        <p className="aside-note">Sua saúde merece cuidado em cada detalhe.</p>
+      </section>
+
+      <section className="auth-content">
+        <div className="auth-card">
+          <h2>{registering ? "Crie sua conta" : "Faça login na sua conta"}</h2>
+          <p className="auth-intro">
+            {registering
+              ? "Escolha seu perfil para começar."
+              : "Bem-vindo de volta! Estamos felizes em ter você por aqui."}
+          </p>
+          <Feedback>{notice}</Feedback>
+          <Feedback kind="error">{error}</Feedback>
+
+          {registering ? (
+            <form className="auth-form" onSubmit={onRegister}>
+              <label>
+                Perfil
+                <select
+                  name="accountType"
+                  onChange={(event) => setAccountType(event.target.value)}
+                  value={accountType}
+                >
+                  <option value="paciente">Sou paciente</option>
+                  <option value="medico">Sou médico(a)</option>
+                </select>
+              </label>
+              <label>
+                Nome completo
+                <input
+                  autoComplete="name"
+                  name="name"
+                  placeholder="Seu nome"
+                  required
+                />
+              </label>
+              <label>
+                E-mail
+                <input
+                  autoComplete="email"
+                  name="email"
+                  placeholder="Digite seu e-mail"
+                  required
+                  type="email"
+                />
+              </label>
+              <label>
+                Senha
+                <input
+                  autoComplete="new-password"
+                  minLength="8"
+                  name="password"
+                  placeholder="Mínimo de 8 caracteres"
+                  required
+                  type="password"
+                />
+              </label>
+              {accountType === "medico" && <DoctorFields />}
+              <Button className="full-width" disabled={busy} type="submit">
+                {busy ? "Criando conta..." : "Criar conta"}
+              </Button>
+            </form>
+          ) : (
+            <form className="auth-form" onSubmit={onLogin}>
+              <label>
+                E-mail
+                <input
+                  autoComplete="email"
+                  name="email"
+                  onChange={(event) => setEmail(event.target.value)}
+                  placeholder="Digite seu e-mail"
+                  required
+                  type="email"
+                  value={email}
+                />
+              </label>
+              <label>
+                Senha
+                <input
+                  autoComplete="current-password"
+                  name="password"
+                  onChange={(event) => setPassword(event.target.value)}
+                  placeholder="Digite sua senha"
+                  required
+                  type="password"
+                  value={password}
+                />
+              </label>
+              <Button className="full-width" disabled={busy} type="submit">
+                {busy ? "Entrando..." : "Entrar"}
+              </Button>
+            </form>
+          )}
+
+          <div className="auth-switch">
+            {registering ? "Já tem uma conta?" : "Ainda não tem conta?"}
+            <button
+              onClick={() => setMode(registering ? "login" : "cadastro")}
+              type="button"
+            >
+              {registering ? "Entrar" : "Criar conta"}
+            </button>
+          </div>
+          {!registering && (
+            <div className="demo-info">
+              <h4>
+                {DEMO_ACCOUNTS.length
+                  ? "Contas de demonstração"
+                  : "Comece a usar CallMed"}
+              </h4>
+              {DEMO_ACCOUNTS.length ? (
+                <>
+                  <p>
+                    Selecione um perfil para preencher o formulário. A
+                    autenticação continua sendo validada pelo backend local.
+                  </p>
+                  <div className="demo-account-list">
+                    {DEMO_ACCOUNTS.map((account) => (
+                      <button
+                        aria-label={`Preencher acesso ${account.label}`}
+                        className="demo-account"
+                        key={account.id}
+                        onClick={() => {
+                          setEmail(account.email);
+                          setPassword(account.password);
+                        }}
+                        type="button"
+                      >
+                        <span className="demo-account-avatar" aria-hidden="true">
+                          {account.initials}
+                        </span>
+                        <span className="demo-account-copy">
+                          <strong>{account.label} · {account.name}</strong>
+                          <span>Login: {account.email}</span>
+                          <span>Senha: {account.password}</span>
+                        </span>
+                        <span aria-hidden="true" className="demo-account-arrow">
+                          →
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                </>
+              ) : (
+                <>
+                  <p>
+                    Entre com sua conta ou crie um perfil de paciente ou
+                    profissional.
+                  </p>
+                  <p>Sua senha é protegida pela API e não fica salva neste navegador.</p>
+                </>
+              )}
+            </div>
+          )}
+        </div>
+      </section>
+    </main>
+  );
+}
