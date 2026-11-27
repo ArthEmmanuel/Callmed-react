@@ -6,7 +6,7 @@ import DoctorFields from "./DoctorFields.jsx";
 import {
   DEMO_ACCOUNTS,
   DEMO_API_URL,
-  DEMO_IS_SANDBOX,
+  DEMO_MODE,
 } from "../../constants/demoAccounts.js";
 
 export default function AuthScreen({
@@ -148,9 +148,9 @@ export default function AuthScreen({
               {DEMO_ACCOUNTS.length ? (
                 <>
                   <p>
-                    {DEMO_IS_SANDBOX
-                      ? "Acesse o sandbox com dados fictícios. Nenhuma alteração afeta os dados de produção."
-                      : "Entre nos perfis de demonstração disponíveis somente no ambiente local."}
+                    {DEMO_MODE === "database"
+                      ? "Contas de exemplo conectadas ao banco do projeto. Alterações feitas por elas ficam salvas."
+                      : "Demonstração local com dados fictícios em memória; as alterações são temporárias."}
                   </p>
                   <div className="demo-account-list">
                     {DEMO_ACCOUNTS.map((account) => (
@@ -173,9 +173,9 @@ export default function AuthScreen({
                         <span className="demo-account-copy">
                           <strong>{account.label} · {account.name}</strong>
                           <span>
-                            {DEMO_IS_SANDBOX
-                              ? "Sandbox isolado · dados fictícios"
-                              : "Demonstração local"}
+                            {DEMO_MODE === "database"
+                              ? "Banco do projeto · alterações persistentes"
+                              : "Demonstração local · dados temporários"}
                           </span>
                         </span>
                         <span aria-hidden="true" className="demo-account-arrow">

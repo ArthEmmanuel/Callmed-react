@@ -2,7 +2,7 @@ const apiUrl = (
   import.meta.env.VITE_API_URL ||
   (import.meta.env.DEV
     ? "http://127.0.0.1:5000/api"
-    : "https://callmed-backend.onrender.com/api")
+    : "https://callmed-backend.up.railway.app/api")
 ).replace(/\/+$/, "");
 
 function isLoopback(hostname) {
@@ -17,62 +17,35 @@ function isLocalApi(value) {
   }
 }
 
-function getConfiguredSandboxUrl() {
-  try {
-    const configuredUrl =
-      import.meta.env.VITE_DEMO_API_URL ||
-      (import.meta.env.PROD
-        ? "https://callmed-demo.onrender.com/api"
-        : "");
-    if (!configuredUrl) return "";
-    const sandboxUrl = new URL(configuredUrl);
-    const productionUrl = new URL(apiUrl);
-    const isLocalSandbox =
-      import.meta.env.DEV && isLoopback(sandboxUrl.hostname);
-    const isNamedSandbox = /(^|[-.])demo([-.]|$)/i.test(sandboxUrl.hostname);
-    if (
-      sandboxUrl.pathname.replace(/\/+$/, "") !== "/api" ||
-      sandboxUrl.origin === productionUrl.origin ||
-      (!isLocalSandbox && (sandboxUrl.protocol !== "https:" || !isNamedSandbox))
-    ) {
-      return "";
-    }
-
-    return `${sandboxUrl.origin}/api`;
-  } catch {
-    return "";
-  }
-}
-
 const localDemoEnabled = isLocalApi(apiUrl);
-const configuredSandboxUrl = getConfiguredSandboxUrl();
-const demoEnabled =
-  import.meta.env.PROD
-    ? Boolean(configuredSandboxUrl)
-    : localDemoEnabled || Boolean(configuredSandboxUrl);
-
+export const DEMO_MODE = import.meta.env.PROD
+  ? "database"
+  : localDemoEnabled
+    ? "local"
+    : "disabled";
 export const DEMO_API_URL =
-  configuredSandboxUrl || (localDemoEnabled ? apiUrl : "");
-export const DEMO_IS_SANDBOX = Boolean(configuredSandboxUrl);
-export const DEMO_ACCOUNTS = demoEnabled
-  ? [
-      {
-        id: "admin",
-        label: "Administrador",
-        name: "Admin",
-        initials: "A",
-      },
-      {
-        id: "doctor",
-        label: "Médico",
-        name: "Dr. Altemar",
-        initials: "M",
-      },
-      {
-        id: "patient",
-        label: "Paciente",
-        name: "Sabrina",
-        initials: "P",
-      },
-    ]
-  : [];
+  DEMO_MODE === "disabled" ? "" : apiUrl;
+
+export const DEMO_ACCOUNTS =
+  DEMO_MODE === "disabled"
+    ? []
+    : [
+        {
+          id: "admin",
+          label: "Administrador",
+          name: "Admin",
+          initials: "A",
+        },
+        {
+          id: "doctor",
+          label: "Médico",
+          name: "Dr. Altemar",
+          initials: "M",
+        },
+        {
+          id: "patient",
+          label: "Paciente",
+          name: "Sabrina",
+          initials: "P",
+        },
+      ];

@@ -2,7 +2,7 @@ const API_URL = (
   import.meta.env.VITE_API_URL ||
   (import.meta.env.DEV
     ? "http://127.0.0.1:5000/api"
-    : "https://callmed-backend.onrender.com/api")
+    : "https://callmed-backend.up.railway.app/api")
 ).replace(/\/+$/, "");
 const API_URL_STORAGE_KEY = "callmed_api_url";
 const DEMO_SESSION_STORAGE_KEY = "callmed_demo_session";

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import AuthScreen from "./components/auth/AuthScreen.jsx";
 import AdminDashboard from "./components/admin/AdminDashboard.jsx";
 import CarePortal from "./components/dashboard/CarePortal.jsx";
+import { DEMO_MODE } from "./constants/demoAccounts.js";
 import {
   authenticate,
   getCurrentProfile,
@@ -174,13 +175,16 @@ export default function App() {
 
   const role = userRole(session.user);
   const demoSession = isDemoSession();
+  const demoNotice =
+    DEMO_MODE === "database"
+      ? "Conta de exemplo conectada ao banco do projeto; alterações são persistentes."
+      : "Demonstração local com dados fictícios; alterações são temporárias.";
   if (role === "admin") {
     return (
       <>
         {demoSession && (
           <aside className="sandbox-session-banner" role="status">
-            Demonstração com dados fictícios e temporários; nada altera a
-            produção.
+            {demoNotice}
           </aside>
         )}
         <AdminDashboard onLogout={handleLogout} user={session.user} />
@@ -192,8 +196,7 @@ export default function App() {
     <>
       {demoSession && (
         <aside className="sandbox-session-banner" role="status">
-          Demonstração com dados fictícios e temporários; nada altera a
-          produção.
+          {demoNotice}
         </aside>
       )}
       <CarePortal
