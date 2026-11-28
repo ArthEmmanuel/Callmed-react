@@ -14,6 +14,7 @@ export default function MatchmakingPanel({
   setManualFilters,
   triageId,
   triageSpecialties,
+  triageSpecialtyOptions,
   triageSpecialtyReasons,
   catalogSpecialties,
   clinics,
@@ -143,11 +144,18 @@ export default function MatchmakingPanel({
       modality ||
       period,
   );
+  const selectedSpecialtyName = triageSpecialtyOptions.find(
+    (item) => String(item.id) === String(selectedSpecialty),
+  )?.nome || selectedSpecialty;
   const selectedReason = triageSpecialtyReasons.find(
-    (item) => item.especialidade === selectedSpecialty,
+    (item) => item.especialidade === selectedSpecialtyName,
   )?.justificativa;
   const selectedSpecialtyLabel = triageMode
-    ? selectedSpecialty
+    ? (
+        triageSpecialtyOptions.find(
+          (item) => String(item.id) === String(selectedSpecialty),
+        )?.nome || selectedSpecialty
+      )
     : catalogSpecialties.find(
         (item) => String(item.id ?? item.nome) === selectedSpecialty,
       )?.nome || selectedSpecialty;
@@ -374,8 +382,19 @@ export default function MatchmakingPanel({
               value={selectedSpecialty}
             >
               <option value="">Escolha uma especialidade</option>
-              {triageSpecialties.map((specialty) => (
-                <option key={specialty} value={specialty}>{specialty}</option>
+              {(triageSpecialtyOptions.length
+                ? triageSpecialtyOptions
+                : triageSpecialties.map((specialty) => ({
+                    id: specialty,
+                    nome: specialty,
+                  }))
+              ).map((specialty) => (
+                <option
+                  key={specialty.id || specialty.nome}
+                  value={String(specialty.id ?? specialty.nome)}
+                >
+                  {specialty.nome}
+                </option>
               ))}
             </select>
           </label>

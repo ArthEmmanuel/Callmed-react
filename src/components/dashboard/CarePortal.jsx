@@ -516,6 +516,10 @@ export default function CarePortal({ user, role, onLogout, onUserUpdate }) {
             triageContext?.especialidades_sugeridas
               ?.sugeridas_preliminarmente || []
           }
+          triageSpecialtyOptions={
+            triageContext?.especialidades_sugeridas
+              ?.sugeridas_com_id || []
+          }
           triageSpecialtyReasons={
             triageContext?.especialidades_sugeridas?.justificativas || []
           }

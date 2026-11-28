@@ -294,18 +294,31 @@ export default function TriageScreen() {
       {conversation?.especialidades_sugeridas?.sugeridas_preliminarmente?.length > 0 && (
         <Card>
           <Text style={styles.cardTitle}>Especialidades relacionadas ao seu relato</Text>
-          {conversation.especialidades_sugeridas.sugeridas_preliminarmente.map((specialty) => (
+          {(conversation.especialidades_sugeridas.sugeridas_com_id?.length
+            ? conversation.especialidades_sugeridas.sugeridas_com_id
+            : conversation.especialidades_sugeridas.sugeridas_preliminarmente.map(
+                (nome) => ({ id: nome, nome }),
+              )
+          ).map((specialty) => (
             <Pressable
               accessibilityRole="button"
-              accessibilityState={{ selected: selectedSpecialty === specialty }}
-              key={specialty}
-              onPress={() => setSelectedSpecialty(specialty)}
-              style={[styles.hour, selectedSpecialty === specialty && styles.selectedHour]}
+              accessibilityState={{
+                selected: selectedSpecialty === String(specialty.id ?? specialty.nome),
+              }}
+              key={specialty.id || specialty.nome}
+              onPress={() =>
+                setSelectedSpecialty(String(specialty.id ?? specialty.nome))
+              }
+              style={[
+                styles.hour,
+                selectedSpecialty === String(specialty.id ?? specialty.nome) &&
+                  styles.selectedHour,
+              ]}
             >
-              <Text style={styles.specialty}>{specialty}</Text>
+              <Text style={styles.specialty}>{specialty.nome}</Text>
               <Text style={styles.safetyNote}>
                 {conversation.especialidades_sugeridas.justificativas?.find(
-                  (item) => item.especialidade === specialty,
+                  (item) => item.especialidade === specialty.nome,
                 )?.justificativa || "Associação preliminar baseada no relato confirmado."}
               </Text>
             </Pressable>
