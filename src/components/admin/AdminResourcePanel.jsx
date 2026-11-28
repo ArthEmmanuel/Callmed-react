@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import AdminFormDialog from "./AdminFormDialog.jsx";
 import Button from "../ui/Button.jsx";
 import Feedback from "../ui/Feedback.jsx";
+import { popCallMedOverlay } from "../../utils/browserHistory.js";
 
 function searchableValues(record) {
   return Object.values(record)
@@ -22,6 +23,7 @@ export default function AdminResourcePanel({
   onSave,
   onDelete,
 }) {
+  const dialogHistoryId = `admin-form-${resource}`;
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("");
   const [dialogRecord, setDialogRecord] = useState(null);
@@ -29,6 +31,11 @@ export default function AdminResourcePanel({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+
+  function closeDialog() {
+    setDialogOpen(false);
+    popCallMedOverlay(dialogHistoryId);
+  }
 
   const visibleRecords = useMemo(() => {
     const search = query.trim().toLocaleLowerCase("pt-BR");
@@ -60,7 +67,7 @@ export default function AdminResourcePanel({
     setBusy(true);
     try {
       await onSave(resource, values, dialogRecord);
-      setDialogOpen(false);
+      closeDialog();
       setNotice("Alterações salvas no backend.");
     } catch (requestError) {
       setError(requestError.message);
@@ -208,9 +215,10 @@ export default function AdminResourcePanel({
           error={error}
           fields={config.fields}
           onClose={() => {
-            if (!busy) setDialogOpen(false);
+            if (!busy) closeDialog();
           }}
           onSave={handleSave}
+          overlayId={dialogHistoryId}
           record={dialogRecord}
           title={dialogRecord ? `Editar ${config.title}` : `Novo ${config.title}`}
         />

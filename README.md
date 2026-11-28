@@ -15,13 +15,15 @@ biblioteca de rotas. A interface e a lógica foram separadas por responsabilidad
 - `src/components/dashboard/`: cabeçalho, boas-vindas, matchmaking e agenda.
 - `src/components/ui/`: botão e mensagens de feedback reutilizáveis.
 - `src/services/`: autenticação, matchmaking e agendamentos; os endpoints e o
-  contrato da API permanecem inalterados.
+  contrato existente é mantido, com `triagemId` opcional para conectar a
+  pré-triagem ao matchmaking e ao agendamento.
 - `src/constants/` e `src/utils/`: opções médicas, datas e identificação de perfil.
 - `src/styles/tokens.css`: cores, gradientes, tipografia, sombras, bordas e
   transições centrais da identidade CallMed.
 
-O app Expo mantém suas telas e tema próprios em `src/mobile/`; esta organização
-não altera seu fluxo nem suas dependências.
+O app Expo mantém suas telas e tema próprios em `src/mobile/`; a pré-triagem
+também se conecta ao matchmaking e à consulta de horários da API, sem adicionar
+dependências.
 
 ## Web local
 
@@ -80,3 +82,30 @@ modelo de IA externo; não são necessárias chaves de IA no aplicativo.
 No Railway, configure `CORS_ORIGINS` com a origem HTTPS exata do Netlify, sem
 caminho nem barra final. Configure também `MONGO_URI` e mantenha `SECRET_KEY`
 como segredo do serviço; não coloque credenciais no frontend.
+
+## Pré-triagem, matchmaking e agendamento
+
+Web e Expo usam as conversas persistidas pela API. Quando a conversa chega a
+`pending_matchmaking`, a busca envia `triagemId`; a API revalida o paciente e
+o estado, consulta as especialidades atualmente cadastradas e só aceita uma
+opção previamente sugerida pela triagem. Uma solicitação de consulta pode
+persistir o mesmo `triagemId` em `agendamentos`, sem duplicar o relato clínico.
+O paciente pode escolher uma especialidade sugerida diferente antes da busca.
+
+A pré-triagem usa o mecanismo indicado pela API. No modo `rules`, o backend
+declara que está usando regras locais; o adapter OpenAI só fica ativo após
+configuração segura no Railway, consentimento e aprovação do tratamento de
+dados. Não há chave configurada neste ambiente, portanto a interface não
+declara que uma interpretação externa foi executada. Sugestões são
+preliminares e requerem revisão profissional. Cartões mostram somente perfil,
+foto, clínica, localização, modalidade e formação quando esses campos realmente
+existem no registro; a correspondência exibida significa apenas que o perfil
+tem a especialidade selecionada. Quando o cadastro não retorna profissionais,
+a interface informa o estado vazio em vez de criar resultados.
+Favoritos guardam somente IDs de profissionais nas configurações privadas do
+usuário autenticado; não alteram a ordem nem a alegação de adequação clínica.
+
+A rota de disponibilidade consulta a data escolhida, mas a API atualmente usa
+uma grade padrão CallMed e verifica conflitos com agendamentos registrados; não
+há escala individual de cada médico nem localização/modalidade consistentes no
+modelo atual. Horários exibidos precisam ser confirmados com a clínica.

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import Button from "../ui/Button.jsx";
 import Feedback from "../ui/Feedback.jsx";
+import { pushCallMedOverlay } from "../../utils/browserHistory.js";
 
 function getInitialValues(fields, record) {
   return fields.reduce((values, field) => {
@@ -25,13 +26,20 @@ export default function AdminFormDialog({
   record,
   busy,
   error,
+  overlayId,
   onClose,
   onSave,
 }) {
-  const [values, setValues] = useState(() => getInitialValues(fields, record));
+  const initialValuesRef = useRef(getInitialValues(fields, record));
+  const [values, setValues] = useState(initialValuesRef.current);
   const dialogRef = useRef(null);
-  const handlersRef = useRef({ busy, onClose });
-  handlersRef.current = { busy, onClose };
+  const uniqueOverlayId = overlayId;
+  const handlersRef = useRef({ busy, onClose, uniqueOverlayId, values });
+  handlersRef.current = { busy, onClose, uniqueOverlayId, values };
+  const dirtyRef = useRef(false);
+  const closingRef = useRef(false);
+  dirtyRef.current =
+    JSON.stringify(values) !== JSON.stringify(initialValuesRef.current);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -47,7 +55,7 @@ export default function AdminFormDialog({
     function handleKeyDown(event) {
       if (event.key === "Escape" && !handlersRef.current.busy) {
         event.preventDefault();
-        handlersRef.current.onClose();
+        requestClose();
         return;
       }
       if (event.key !== "Tab" || !dialog) return;
@@ -76,6 +84,61 @@ export default function AdminFormDialog({
     };
   }, []);
 
+  useEffect(() => {
+    pushCallMedOverlay(uniqueOverlayId);
+
+    function handlePopState(event) {
+      if (closingRef.current) {
+        closingRef.current = false;
+        return;
+      }
+      const currentEntry = event.state?.callmedNavigation;
+      if (
+        currentEntry?.kind === "overlay" &&
+        currentEntry.overlayId === handlersRef.current.uniqueOverlayId
+      ) {
+        return;
+      }
+      if (handlersRef.current.busy) {
+        window.history.forward();
+        return;
+      }
+      if (
+        dirtyRef.current &&
+        !window.confirm("Há alterações não salvas. Deseja descartá-las?")
+      ) {
+        window.history.forward();
+        return;
+      }
+      handlersRef.current.onClose();
+    }
+
+    function warnBeforeUnload(event) {
+      if (!dirtyRef.current) return;
+      event.preventDefault();
+      event.returnValue = "";
+    }
+
+    window.addEventListener("popstate", handlePopState);
+    window.addEventListener("beforeunload", warnBeforeUnload);
+    return () => {
+      window.removeEventListener("popstate", handlePopState);
+      window.removeEventListener("beforeunload", warnBeforeUnload);
+    };
+  }, [uniqueOverlayId]);
+
+  function requestClose() {
+    if (handlersRef.current.busy) return;
+    if (
+      dirtyRef.current &&
+      !window.confirm("Há alterações não salvas. Deseja descartá-las?")
+    ) {
+      return;
+    }
+    closingRef.current = true;
+    handlersRef.current.onClose();
+  }
+
   function updateField(event) {
     setValues((current) => ({ ...current, [event.target.name]: event.target.value }));
   }
@@ -100,7 +163,7 @@ export default function AdminFormDialog({
     <div
       className="admin-modal-backdrop"
       onMouseDown={(event) => {
-        if (event.target === event.currentTarget && !busy) onClose();
+        if (event.target === event.currentTarget) requestClose();
       }}
       role="presentation"
     >
@@ -121,7 +184,7 @@ export default function AdminFormDialog({
             aria-label="Fechar formulário"
             className="admin-dialog-close"
             disabled={busy}
-            onClick={onClose}
+            onClick={requestClose}
             type="button"
           >
             ×
@@ -183,7 +246,7 @@ export default function AdminFormDialog({
         </div>
 
         <div className="admin-dialog-actions">
-          <Button onClick={onClose} type="button" variant="quiet-light">
+          <Button onClick={requestClose} type="button" variant="quiet-light">
             Cancelar
           </Button>
           <Button disabled={busy} type="submit">

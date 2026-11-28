@@ -6,6 +6,7 @@ const API_URL = (
 ).replace(/\/+$/, "");
 const TOKEN_KEY = "callmed_token";
 const USER_KEY = "callmed_user";
+const API_TIMEOUT_MS = 15000;
 
 export async function apiRequest(path, options = {}) {
   const token = await SecureStore.getItemAsync(TOKEN_KEY);
@@ -17,12 +18,23 @@ export async function apiRequest(path, options = {}) {
   if (token) headers.Authorization = `Bearer ${token}`;
 
   let response;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), API_TIMEOUT_MS);
   try {
-    response = await fetch(`${API_URL}${path}`, { ...options, headers });
-  } catch {
+    response = await fetch(`${API_URL}${path}`, {
+      ...options,
+      headers,
+      signal: controller.signal,
+    });
+  } catch (error) {
+    if (error?.name === "AbortError") {
+      throw new Error("A API demorou para responder. Tente novamente.");
+    }
     throw new Error(
       "Não foi possível conectar à API. Verifique a URL do backend e a conexão de rede.",
     );
+  } finally {
+    clearTimeout(timeout);
   }
 
   const data =

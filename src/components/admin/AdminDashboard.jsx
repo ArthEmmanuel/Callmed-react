@@ -7,6 +7,8 @@ import TopBar from "../dashboard/TopBar.jsx";
 import SectionNavigation from "../ui/SectionNavigation.jsx";
 import Feedback from "../ui/Feedback.jsx";
 import Button from "../ui/Button.jsx";
+import useSectionHistory from "../../hooks/useSectionHistory.js";
+import { getInitialSection } from "../../utils/browserHistory.js";
 
 const ADMIN_SECTIONS = [
   { id: "overview", label: "Visão geral", icon: "◈" },
@@ -17,6 +19,7 @@ const ADMIN_SECTIONS = [
   { id: "specialties", label: "Especialidades", icon: "✳" },
   { id: "appointments", label: "Agendamentos", icon: "▦" },
 ];
+const ADMIN_SECTION_IDS = ADMIN_SECTIONS.map((section) => section.id);
 
 const EMPTY_DATA = {
   users: [],
@@ -28,7 +31,18 @@ const EMPTY_DATA = {
 };
 
 export default function AdminDashboard({ user, onLogout }) {
-  const [activeSection, setActiveSection] = useState("overview");
+  const principal = `admin:${user.usuarioId || user.id}`;
+  const [activeSection, setActiveSection] = useState(() =>
+    getInitialSection("private", principal, ADMIN_SECTION_IDS, "overview"),
+  );
+  const navigateSection = useSectionHistory({
+    area: "private",
+    identity: principal,
+    section: activeSection,
+    setSection: setActiveSection,
+    sections: ADMIN_SECTION_IDS,
+    homeSection: "overview",
+  });
   const [data, setData] = useState(EMPTY_DATA);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
@@ -75,7 +89,7 @@ export default function AdminDashboard({ user, onLogout }) {
       <SectionNavigation
         active={activeSection}
         items={ADMIN_SECTIONS}
-        onChange={setActiveSection}
+        onChange={navigateSection}
       />
       {loading ? (
         <div aria-live="polite" className="loading-inline admin-loading">
@@ -93,7 +107,7 @@ export default function AdminDashboard({ user, onLogout }) {
           </Button>
         </section>
       ) : activeSection === "overview" ? (
-        <AdminOverview data={normalizedData} onNavigate={setActiveSection} />
+        <AdminOverview data={normalizedData} onNavigate={navigateSection} />
       ) : (
         <AdminResourcePanel
           config={config}

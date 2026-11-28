@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { apiRequest } from "../../src/mobile/api";
 import { ActionButton, Card, Field, Heading, Notice, Page } from "../../src/mobile/components";
@@ -6,21 +6,23 @@ import { useSession } from "../../src/mobile/SessionContext";
 import { theme } from "../../src/mobile/theme";
 import { getTomorrowDate } from "../../src/mobile/dates";
 
-const HOURS = ["08:00", "09:00", "10:00", "11:00", "14:00", "15:00", "16:00", "17:00"];
-
 export default function TriageScreen() {
   const { user } = useSession();
   const isPatient = user?.tipo === "paciente";
   const [conversation, setConversation] = useState(null);
   const [message, setMessage] = useState("");
   const [recommendations, setRecommendations] = useState([]);
+  const [selectedSpecialty, setSelectedSpecialty] = useState("");
   const [appointmentDate, setAppointmentDate] = useState(getTomorrowDate);
-  const [hour, setHour] = useState(HOURS[0]);
+  const [selectedHours, setSelectedHours] = useState({});
+  const [availability, setAvailability] = useState({});
+  const [availabilityLoading, setAvailabilityLoading] = useState(false);
   const [busy, setBusy] = useState(true);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [bookingId, setBookingId] = useState(null);
+  const requestInFlightRef = useRef(false);
 
   const messages = useMemo(
     () => (Array.isArray(conversation?.mensagens) ? conversation.mensagens : []),
@@ -58,16 +60,20 @@ export default function TriageScreen() {
     async function findProfessionals() {
       setBusy(true);
       setError("");
+      setNotice("");
+      setRecommendations([]);
       try {
         const details = conversation.matchmaking?.entrada || {};
         const symptoms = details.sintomas?.sintomas_associados || [];
+        const payload = {
+          triagemId: conversation.id,
+          necessidade: details.queixa_principal || "",
+          sintomas: Array.isArray(symptoms) ? symptoms : [],
+        };
+        if (selectedSpecialty) payload.especialidade = selectedSpecialty;
         const result = await apiRequest("/matchmaking", {
           method: "POST",
-          body: JSON.stringify({
-            pacienteId: user.id,
-            necessidade: details.queixa_principal || "avaliação profissional",
-            sintomas: Array.isArray(symptoms) ? symptoms : [],
-          }),
+          body: JSON.stringify(payload),
         });
         if (active) {
           setRecommendations(Array.isArray(result?.recomendacoes) ? result.recomendacoes : []);
@@ -83,11 +89,57 @@ export default function TriageScreen() {
     }
     findProfessionals();
     return () => { active = false; };
-  }, [conversation, isPatient, user?.id]);
+  }, [conversation?.estado, conversation?.id, isPatient, selectedSpecialty, user?.id]);
+
+  useEffect(() => {
+    const preferredDate = conversation?.preferencias?.data_desejada;
+    if (preferredDate) setAppointmentDate(preferredDate);
+  }, [conversation?.id, conversation?.preferencias?.data_desejada]);
+
+  useEffect(() => {
+    if (!isPatient || !recommendations.length || !appointmentDate) {
+    setAvailability({});
+    setAvailabilityLoading(false);
+    return undefined;
+    }
+
+    let active = true;
+    setAvailabilityLoading(true);
+    Promise.all(
+    recommendations.map(async (doctor) => {
+      try {
+        const query = new URLSearchParams({ data: appointmentDate });
+        const result = await apiRequest(
+          `/medicos/${encodeURIComponent(doctor.id)}/disponibilidade?${query}`,
+        );
+        return [doctor.id, result];
+      } catch (requestError) {
+        return [
+          doctor.id,
+          { error: requestError.message, horarios: [] },
+        ];
+      }
+    }),
+    )
+    .then((entries) => {
+      if (active) setAvailability(Object.fromEntries(entries));
+    })
+    .finally(() => {
+      if (active) setAvailabilityLoading(false);
+    });
+
+    return () => { active = false; };
+  }, [appointmentDate, isPatient, recommendations]);
 
   async function sendMessage() {
     const text = message.trim();
-    if (!text || !conversation || sending) return;
+    if (
+      requestInFlightRef.current ||
+      !text ||
+      !conversation ||
+      sending
+    ) return;
+    requestInFlightRef.current = true;
     setError("");
     setNotice("");
     setSending(true);
@@ -102,11 +154,12 @@ export default function TriageScreen() {
       setMessage(text);
       setError(requestError.message);
     } finally {
+      requestInFlightRef.current = false;
       setSending(false);
     }
   }
 
-  async function book(doctor) {
+  async function book(doctor, hour) {
     setBookingId(doctor.id);
     setError("");
     setNotice("");
@@ -121,10 +174,11 @@ export default function TriageScreen() {
       await apiRequest("/agendamentos", {
         method: "POST",
         body: JSON.stringify({
-          pacienteId: user.id,
+          pacienteId: conversation.pacienteId || user.id,
           medicoId: doctor.id,
           data: appointmentDate,
           hora: hour,
+          triagemId: conversation.id,
         }),
       });
       setNotice(`Consulta com ${doctor.nome} agendada para ${appointmentDate} às ${hour}.`);
@@ -136,10 +190,14 @@ export default function TriageScreen() {
   }
 
   async function startNewConversation() {
+    if (requestInFlightRef.current) return;
+    requestInFlightRef.current = true;
     setBusy(true);
     setError("");
     setNotice("");
     setRecommendations([]);
+    setSelectedSpecialty("");
+    setSelectedHours({});
     try {
       const result = await apiRequest("/triagem/conversas", {
         method: "POST",
@@ -149,6 +207,7 @@ export default function TriageScreen() {
     } catch (requestError) {
       setError(requestError.message);
     } finally {
+      requestInFlightRef.current = false;
       setBusy(false);
     }
   }
@@ -174,6 +233,16 @@ export default function TriageScreen() {
         <Text style={styles.safetyNote}>
           Assistente automatizado: não faz diagnóstico nem recomenda medicamentos. Se sentir risco imediato, procure emergência ou ligue 192 no Brasil.
         </Text>
+        {conversation?.motor_interpretacao && (
+          <Text style={styles.safetyNote}>
+            {conversation.motor_interpretacao.provedor === "aguardando_consentimento"
+              ? "Interpretação externa aguarda seu consentimento"
+              : `Interpretação ativa: ${conversation.motor_interpretacao.provedor}`}
+            {conversation.motor_interpretacao.modelo
+              ? ` · ${conversation.motor_interpretacao.modelo}`
+              : ""}
+          </Text>
+        )}
         {busy && !conversation ? (
           <ActivityIndicator color={theme.colors.primary} size="large" />
         ) : (
@@ -190,7 +259,15 @@ export default function TriageScreen() {
             </ScrollView>
             {conversation?.estado !== "urgent_referral" && conversation?.estado !== "pending_matchmaking" && (
               <>
-                <Field label="Sua resposta" multiline onChangeText={setMessage} placeholder="Escreva sua mensagem" value={message} />
+                <Field
+                  label="Sua resposta"
+                  multiline
+                  onChangeText={setMessage}
+                  onSubmitEditing={sendMessage}
+                  placeholder="Escreva sua mensagem"
+                  returnKeyType="send"
+                  value={message}
+                />
                 <ActionButton label="Enviar resposta" loading={sending} onPress={sendMessage} />
               </>
             )}
@@ -207,9 +284,17 @@ export default function TriageScreen() {
         <Card>
           <Text style={styles.cardTitle}>Possíveis especialidades</Text>
           {conversation.especialidades_sugeridas.sugeridas_preliminarmente.map((specialty) => (
-            <Text key={specialty} style={styles.specialty}>• {specialty}</Text>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ selected: selectedSpecialty === specialty }}
+              key={specialty}
+              onPress={() => setSelectedSpecialty((current) => current === specialty ? "" : specialty)}
+              style={[styles.hour, selectedSpecialty === specialty && styles.selectedHour]}
+            >
+              <Text style={styles.specialty}>{specialty}</Text>
+            </Pressable>
           ))}
-          <Text style={styles.safetyNote}>Sugestões iniciais registradas pela triagem por regras; não constituem diagnóstico.</Text>
+          <Text style={styles.safetyNote}>Toque em uma opção para filtrar os profissionais. As sugestões são preliminares, baseadas em regras locais, e não constituem diagnóstico.</Text>
         </Card>
       )}
 
@@ -217,19 +302,59 @@ export default function TriageScreen() {
         <Card>
           <Text style={styles.cardTitle}>Profissionais compatíveis</Text>
           <Field autoCapitalize="none" label="Data (AAAA-MM-DD)" onChangeText={setAppointmentDate} value={appointmentDate} />
-          <View style={styles.hours}>
-            {HOURS.map((item) => (
-              <Text accessibilityRole="button" accessibilityState={{ selected: hour === item }} key={item} onPress={() => setHour(item)} style={[styles.hour, hour === item && styles.selectedHour]}>
-                {item}
-              </Text>
-            ))}
-          </View>
           {recommendations.map((doctor) => (
             <View key={doctor.id} style={styles.doctorCard}>
               <Text style={styles.cardTitle}>{doctor.nome}</Text>
               <Text style={styles.specialty}>{doctor.especialidade}</Text>
               {doctor.crm ? <Text style={styles.safetyNote}>CRM {doctor.crm}</Text> : null}
-              <ActionButton label={`Agendar ${hour}`} loading={bookingId === doctor.id} onPress={() => book(doctor)} />
+              {availabilityLoading ? (
+                <Text accessibilityLiveRegion="polite" style={styles.safetyNote}>Consultando horários...</Text>
+              ) : availability[doctor.id]?.error ? (
+                <Notice error>{availability[doctor.id].error}</Notice>
+              ) : (
+                <>
+                  <Text style={styles.safetyNote}>Horários livres na grade padrão CallMed; confirme com a clínica:</Text>
+                  <View style={styles.hours}>
+                    {(availability[doctor.id]?.horarios || [])
+                      .filter((slot) => slot.disponivel)
+                      .map((slot) => {
+                        const selected = selectedHours[doctor.id] || "";
+                        return (
+                          <Pressable
+                            accessibilityRole="button"
+                            accessibilityState={{ selected: selected === slot.hora }}
+                            key={slot.hora}
+                            onPress={() => setSelectedHours((current) => ({
+                              ...current,
+                              [doctor.id]: slot.hora,
+                            }))}
+                            style={[styles.hour, selected === slot.hora && styles.selectedHour]}
+                          >
+                            <Text style={styles.specialty}>{slot.hora}</Text>
+                          </Pressable>
+                        );
+                      })}
+                  </View>
+                  {(availability[doctor.id]?.horarios || []).every((slot) => !slot.disponivel) && (
+                    <Text style={styles.safetyNote}>Nenhum horário livre retornado para esta data.</Text>
+                  )}
+                  {(() => {
+                    const availableHours = (availability[doctor.id]?.horarios || [])
+                      .filter((slot) => slot.disponivel)
+                      .map((slot) => slot.hora);
+                    const selectedHour = availableHours.includes(selectedHours[doctor.id])
+                      ? selectedHours[doctor.id]
+                      : availableHours[0];
+                    return selectedHour ? (
+                      <ActionButton
+                        label={`Solicitar ${selectedHour}`}
+                        loading={bookingId === doctor.id}
+                        onPress={() => book(doctor, selectedHour)}
+                      />
+                    ) : null;
+                  })()}
+                </>
+              )}
             </View>
           ))}
         </Card>

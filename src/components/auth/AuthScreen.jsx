@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Brand from "../Brand.jsx";
 import Button from "../ui/Button.jsx";
 import Feedback from "../ui/Feedback.jsx";
@@ -16,12 +16,47 @@ export default function AuthScreen({
   notice,
   busy,
   onLogin,
+  onRegistrationDirtyChange,
   onRegister,
 }) {
   const registering = mode === "cadastro";
   const [accountType, setAccountType] = useState("paciente");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [registrationDirty, setRegistrationDirty] = useState(false);
+
+  useEffect(() => {
+    if (!registering) {
+      setRegistrationDirty(false);
+      onRegistrationDirtyChange(false);
+    }
+  }, [onRegistrationDirtyChange, registering]);
+
+  useEffect(() => {
+    if (!registering || !registrationDirty) return undefined;
+    function warnBeforeUnload(event) {
+      event.preventDefault();
+      event.returnValue = "";
+    }
+    window.addEventListener("beforeunload", warnBeforeUnload);
+    return () => window.removeEventListener("beforeunload", warnBeforeUnload);
+  }, [registering, registrationDirty]);
+
+  function changeMode(nextMode) {
+    if (
+      registering &&
+      registrationDirty &&
+      nextMode === "login" &&
+      !window.confirm("Há dados de cadastro não salvos. Deseja descartá-los?")
+    ) {
+      return;
+    }
+    if (registering) {
+      setRegistrationDirty(false);
+      onRegistrationDirtyChange(false);
+    }
+    setMode(nextMode);
+  }
 
   return (
     <main className="auth-layout">
@@ -50,7 +85,16 @@ export default function AuthScreen({
           <Feedback kind="error">{error}</Feedback>
 
           {registering ? (
-            <form className="auth-form" onSubmit={onRegister}>
+            <form
+              className="auth-form"
+              onChange={() => {
+                if (!registrationDirty) {
+                  setRegistrationDirty(true);
+                  onRegistrationDirtyChange(true);
+                }
+              }}
+              onSubmit={onRegister}
+            >
               <label>
                 Perfil
                 <select
@@ -132,7 +176,9 @@ export default function AuthScreen({
           <div className="auth-switch">
             {registering ? "Já tem uma conta?" : "Ainda não tem conta?"}
             <button
-              onClick={() => setMode(registering ? "login" : "cadastro")}
+              onClick={() =>
+                changeMode(registering ? "login" : "cadastro")
+              }
               type="button"
             >
               {registering ? "Entrar" : "Criar conta"}

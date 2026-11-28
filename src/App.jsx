@@ -1,7 +1,16 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import AuthScreen from "./components/auth/AuthScreen.jsx";
 import AdminDashboard from "./components/admin/AdminDashboard.jsx";
 import CarePortal from "./components/dashboard/CarePortal.jsx";
+import {
+  clearAppExitConfirmation,
+  confirmAppExit,
+  continueConfirmedAppExit,
+  getCallMedHistoryEntry,
+  initializeCallMedHistory,
+  pushCallMedHistoryEntry,
+  replaceCallMedHistoryEntry,
+} from "./utils/browserHistory.js";
 import {
   authenticate,
   getCurrentProfile,
@@ -20,6 +29,73 @@ export default function App() {
   const [authError, setAuthError] = useState("");
   const [authNotice, setAuthNotice] = useState("");
   const [authBusy, setAuthBusy] = useState(false);
+  const registrationDirtyRef = useRef(false);
+  const authModeRef = useRef(authMode);
+  authModeRef.current = authMode;
+
+  const reportRegistrationDirty = useCallback((dirty) => {
+    registrationDirtyRef.current = dirty;
+  }, []);
+
+  useEffect(() => {
+    if (booting || session) return undefined;
+
+    initializeCallMedHistory("auth", "anonymous", "login");
+    setAuthMode("login");
+
+    function handlePopState(event) {
+      if (continueConfirmedAppExit()) return;
+
+      const entry = getCallMedHistoryEntry(event.state);
+      if (
+        entry?.area === "auth" &&
+        entry.identity === "anonymous" &&
+        ["login", "cadastro"].includes(entry.mode)
+      ) {
+        if (
+          entry.kind === "root" &&
+          entry.mode === "login" &&
+          authModeRef.current === "login"
+        ) {
+          if (window.confirm("Deseja sair do CallMed?")) {
+            confirmAppExit();
+          } else {
+            clearAppExitConfirmation();
+            pushCallMedHistoryEntry({
+              area: "auth",
+              identity: "anonymous",
+              mode: "login",
+              kind: "guard",
+            });
+          }
+          return;
+        }
+
+        if (
+          authModeRef.current === "cadastro" &&
+          entry.mode === "login" &&
+          registrationDirtyRef.current &&
+          !window.confirm(
+            "Há dados de cadastro não salvos. Deseja descartá-los?",
+          )
+        ) {
+          window.history.forward();
+          return;
+        }
+        if (entry.mode === "login") registrationDirtyRef.current = false;
+        clearAppExitConfirmation();
+        setAuthMode(entry.mode);
+        return;
+      }
+
+      initializeCallMedHistory("auth", "anonymous", "login");
+      registrationDirtyRef.current = false;
+      setAuthMode("login");
+    }
+
+    window.addEventListener("popstate", handlePopState);
+    return () => window.removeEventListener("popstate", handlePopState);
+  }, [booting, session]);
 
   useEffect(() => {
     const handleUnauthorized = () => {
@@ -131,6 +207,7 @@ export default function App() {
   }
 
   function handleLogout() {
+    clearAppExitConfirmation();
     logout();
     setSession(null);
     setAuthMode("login");
@@ -141,6 +218,29 @@ export default function App() {
     setSession({ user });
     localStorage.setItem("callmed_user", JSON.stringify(user));
   }
+
+  const handleAuthModeChange = useCallback(
+    (mode) => {
+      if (!["login", "cadastro"].includes(mode) || mode === authMode) return;
+      clearAppExitConfirmation();
+      const entry = {
+        area: "auth",
+        identity: "anonymous",
+        mode,
+        kind: "mode",
+      };
+      if (authMode === "cadastro" && mode === "login") {
+        replaceCallMedHistoryEntry(entry);
+        registrationDirtyRef.current = false;
+      } else {
+        pushCallMedHistoryEntry(entry);
+      }
+      setAuthMode(mode);
+      setAuthError("");
+      setAuthNotice("");
+    },
+    [authMode],
+  );
 
   if (booting) {
     return (
@@ -161,12 +261,9 @@ export default function App() {
         mode={authMode}
         notice={authNotice}
         onLogin={handleLogin}
+        onRegistrationDirtyChange={reportRegistrationDirty}
         onRegister={handleRegistration}
-        setMode={(mode) => {
-          setAuthMode(mode);
-          setAuthError("");
-          setAuthNotice("");
-        }}
+        setMode={handleAuthModeChange}
       />
     );
   }

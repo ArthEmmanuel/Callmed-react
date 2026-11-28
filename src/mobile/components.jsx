@@ -27,19 +27,22 @@ export function Heading({ eyebrow, title, description }) {
   );
 }
 
-export function Field({ label, value, onChangeText, placeholder, secureTextEntry, keyboardType, multiline, autoCapitalize }) {
+export function Field({ label, value, onChangeText, placeholder, secureTextEntry, keyboardType, multiline, autoCapitalize, onSubmitEditing, returnKeyType }) {
   return (
     <View style={styles.field}>
       <Text style={styles.label}>{label}</Text>
       <TextInput
         accessibilityLabel={label}
         autoCapitalize={autoCapitalize || "none"}
+        onSubmitEditing={onSubmitEditing}
         keyboardType={keyboardType}
         multiline={multiline}
         onChangeText={onChangeText}
         placeholder={placeholder}
         placeholderTextColor={theme.colors.secondary}
         secureTextEntry={secureTextEntry}
+        returnKeyType={returnKeyType}
+        submitBehavior={multiline && onSubmitEditing ? "submit" : undefined}
         style={[styles.input, multiline && styles.multiline]}
         value={value}
       />

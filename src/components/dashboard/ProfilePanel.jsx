@@ -1,21 +1,44 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Button from "../ui/Button.jsx";
 import Feedback from "../ui/Feedback.jsx";
 
-export default function ProfilePanel({ user, role, onSave }) {
-  const [form, setForm] = useState({});
+function getProfileForm(user) {
+  return {
+    nome: user?.nome || "",
+    email: user?.email || "",
+    telefone: user?.telefone || "",
+    dataNascimento: user?.dataNascimento || user?.data_nascimento || "",
+  };
+}
+
+export default function ProfilePanel({ user, role, onSave, onDirtyChange }) {
+  const initialFormRef = useRef(getProfileForm(user));
+  const [form, setForm] = useState(initialFormRef.current);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const dirty = JSON.stringify(form) !== JSON.stringify(initialFormRef.current);
 
   useEffect(() => {
-    setForm({
-      nome: user?.nome || "",
-      email: user?.email || "",
-      telefone: user?.telefone || "",
-      dataNascimento: user?.dataNascimento || user?.data_nascimento || "",
-    });
-  }, [user]);
+    const nextForm = getProfileForm(user);
+    initialFormRef.current = nextForm;
+    setForm(nextForm);
+    onDirtyChange(false);
+  }, [onDirtyChange, user]);
+
+  useEffect(() => {
+    onDirtyChange(dirty);
+  }, [dirty, onDirtyChange]);
+
+  useEffect(() => {
+    if (!dirty) return undefined;
+    function warnBeforeUnload(event) {
+      event.preventDefault();
+      event.returnValue = "";
+    }
+    window.addEventListener("beforeunload", warnBeforeUnload);
+    return () => window.removeEventListener("beforeunload", warnBeforeUnload);
+  }, [dirty]);
 
   function updateField(event) {
     setForm((current) => ({ ...current, [event.target.name]: event.target.value }));

@@ -1,16 +1,20 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { getTriageConversations, sendTriageMessage, startTriageConversation } from "../../services/triage.js";
 import Button from "../ui/Button.jsx";
 import Feedback from "../ui/Feedback.jsx";
 
 const TERMINAL_STATES = new Set(["urgent_referral", "pending_matchmaking"]);
 
-export default function TriagePanel({ onOpenMatchmaking }) {
+export default function TriagePanel({
+  onOpenMatchmaking,
+  message,
+  setMessage,
+}) {
   const [conversation, setConversation] = useState(null);
-  const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const requestInFlightRef = useRef(false);
 
   useEffect(() => {
     let active = true;
@@ -30,20 +34,29 @@ export default function TriagePanel({ onOpenMatchmaking }) {
   }, []);
 
   async function handleStart() {
+    if (requestInFlightRef.current) return;
+    requestInFlightRef.current = true;
     setError("");
     setBusy(true);
     try {
       setConversation(await startTriageConversation());
+      setMessage("");
     } catch (requestError) {
       setError(requestError.message);
     } finally {
+      requestInFlightRef.current = false;
       setBusy(false);
     }
   }
 
   async function handleSend(event) {
     event.preventDefault();
-    if (!conversation?.id || !message.trim()) return;
+    if (
+      requestInFlightRef.current ||
+      !conversation?.id ||
+      !message.trim()
+    ) return;
+    requestInFlightRef.current = true;
     setError("");
     setBusy(true);
     try {
@@ -53,6 +66,7 @@ export default function TriagePanel({ onOpenMatchmaking }) {
     } catch (requestError) {
       setError(requestError.message);
     } finally {
+      requestInFlightRef.current = false;
       setBusy(false);
     }
   }
@@ -66,8 +80,9 @@ export default function TriagePanel({ onOpenMatchmaking }) {
           <p className="eyebrow">PRÉ-TRIAGEM</p>
           <h2>Organize o que você está sentindo</h2>
           <p>
-            O assistente segue regras clínicas conservadoras; não é diagnóstico
-            nem substitui um profissional de saúde.
+            O backend usa o mecanismo habilitado para organizar seu relato. As
+            regras de segurança e as recomendações continuam sob controle do
+            CallMed; isto não é diagnóstico nem substitui um profissional.
           </p>
         </div>
         <span aria-hidden="true" className="heading-icon">
@@ -76,6 +91,16 @@ export default function TriagePanel({ onOpenMatchmaking }) {
       </div>
 
       <Feedback kind="error">{error}</Feedback>
+      {conversation?.motor_interpretacao && (
+        <p className="triage-engine-note">
+          {conversation.motor_interpretacao.provedor === "aguardando_consentimento"
+            ? "Interpretação externa aguarda seu consentimento"
+            : `Interpretação ativa: ${conversation.motor_interpretacao.provedor}`}
+          {conversation.motor_interpretacao.modelo
+            ? ` · ${conversation.motor_interpretacao.modelo}`
+            : ""}
+        </p>
+      )}
       {loading ? (
         <div className="loading-inline" aria-live="polite">
           Carregando sua conversa...
@@ -109,6 +134,16 @@ export default function TriagePanel({ onOpenMatchmaking }) {
                 <textarea
                   maxLength={2000}
                   onChange={(event) => setMessage(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (
+                      event.key === "Enter" &&
+                      !event.shiftKey &&
+                      !event.nativeEvent.isComposing
+                    ) {
+                      event.preventDefault();
+                      event.currentTarget.form?.requestSubmit();
+                    }
+                  }}
                   placeholder="Escreva com suas palavras..."
                   required
                   rows={3}
@@ -130,9 +165,9 @@ export default function TriagePanel({ onOpenMatchmaking }) {
               </Button>
               {conversation.estado === "pending_matchmaking" && (
                 <Button
-                  onClick={onOpenMatchmaking}
                   type="button"
                   variant="quiet-light"
+                  onClick={() => onOpenMatchmaking(conversation)}
                 >
                   Ver profissionais
                 </Button>

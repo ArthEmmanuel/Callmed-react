@@ -93,6 +93,9 @@ export default function AppointmentsScreen() {
                 ? appointment.medicoEspecialidade || "Consulta"
                 : `${labelForRole(user)} · CallMed`}
             </Text>
+            {appointment.triagemId ? (
+              <Text style={styles.detail}>Pré-triagem associada</Text>
+            ) : null}
             {!canceled && (
               <ActionButton
                 label="Cancelar consulta"

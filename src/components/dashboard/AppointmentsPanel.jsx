@@ -21,7 +21,10 @@ export default function AppointmentsPanel({
               ? "Minhas consultas"
               : "Consultas vinculadas à sua conta"}
           </h2>
-          <p>Os horários são confirmados com base na disponibilidade registrada.</p>
+          <p>
+            A agenda CallMed verifica conflitos registrados. Confirme os
+            detalhes do atendimento com a clínica.
+          </p>
         </div>
         <span className="heading-icon" aria-hidden="true">
           ▦
@@ -64,6 +67,9 @@ export default function AppointmentsPanel({
                     ? appointment.medicoEspecialidade
                     : "Consulta de paciente"}
                 </span>
+                {appointment.triagemId && (
+                  <span>Pré-triagem associada</span>
+                )}
               </div>
               <span className="status-pill">
                 {appointment.status || "agendado"}

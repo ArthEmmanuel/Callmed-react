@@ -6,6 +6,7 @@ const API_URL = (
 ).replace(/\/+$/, "");
 const API_URL_STORAGE_KEY = "callmed_api_url";
 const DEMO_SESSION_STORAGE_KEY = "callmed_demo_session";
+const API_TIMEOUT_MS = 15000;
 
 export async function apiRequest(path, options = {}) {
   const { apiBaseUrl, ...requestOptions } = options;
@@ -20,17 +21,25 @@ export async function apiRequest(path, options = {}) {
   }
 
   let response;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), API_TIMEOUT_MS);
   try {
     const activeApiUrl =
       apiBaseUrl || localStorage.getItem(API_URL_STORAGE_KEY) || API_URL;
     response = await fetch(`${activeApiUrl}${path}`, {
       ...requestOptions,
       headers,
+      signal: controller.signal,
     });
-  } catch {
+  } catch (error) {
+    if (error?.name === "AbortError") {
+      throw new Error("A API demorou para responder. Tente novamente.");
+    }
     throw new Error(
       "Não foi possível conectar à API. Verifique a URL do backend e sua conexão.",
     );
+  } finally {
+    clearTimeout(timeout);
   }
 
   const data =

@@ -1,5 +1,9 @@
-import { useEffect, useMemo, useState } from "react";
-import { getAppointments, createAppointment } from "../../services/appointments.js";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  createAppointment,
+  getAppointments,
+  getDoctorAvailability,
+} from "../../services/appointments.js";
 import { findProfessionals } from "../../services/matchmaking.js";
 import { getClinics, getDoctors, getSpecialties, updateProfile } from "../../services/directory.js";
 import { formatDate, getTomorrowDate } from "../../utils/date.js";
@@ -12,6 +16,8 @@ import TriagePanel from "./TriagePanel.jsx";
 import TopBar from "./TopBar.jsx";
 import SectionNavigation from "../ui/SectionNavigation.jsx";
 import Feedback from "../ui/Feedback.jsx";
+import useSectionHistory from "../../hooks/useSectionHistory.js";
+import { getInitialSection } from "../../utils/browserHistory.js";
 
 const PATIENT_SECTIONS = [
   { id: "home", label: "Início", icon: "⌂" },
@@ -29,6 +35,11 @@ const PROFESSIONAL_SECTIONS = [
   { id: "profile", label: "Meu perfil", icon: "◉" },
 ];
 
+const PATIENT_SECTION_IDS = PATIENT_SECTIONS.map((section) => section.id);
+const PROFESSIONAL_SECTION_IDS = PROFESSIONAL_SECTIONS.map(
+  (section) => section.id,
+);
+
 const EMPTY_DIRECTORY_ERRORS = {
   doctors: "",
   clinics: "",
@@ -36,7 +47,14 @@ const EMPTY_DIRECTORY_ERRORS = {
 };
 
 export default function CarePortal({ user, role, onLogout, onUserUpdate }) {
-  const [activeSection, setActiveSection] = useState("home");
+  const principal = `${role}:${user.usuarioId || user.id}`;
+  const sectionItems =
+    role === "paciente" ? PATIENT_SECTIONS : PROFESSIONAL_SECTIONS;
+  const sectionIds =
+    role === "paciente" ? PATIENT_SECTION_IDS : PROFESSIONAL_SECTION_IDS;
+  const [activeSection, setActiveSection] = useState(() =>
+    getInitialSection("private", principal, sectionIds, "home"),
+  );
   const [appointments, setAppointments] = useState([]);
   const [appointmentsError, setAppointmentsError] = useState("");
   const [appointmentsReloadKey, setAppointmentsReloadKey] = useState(0);
@@ -48,7 +66,13 @@ export default function CarePortal({ user, role, onLogout, onUserUpdate }) {
   const [directoryReloadKey, setDirectoryReloadKey] = useState(0);
   const [need, setNeed] = useState("");
   const [symptoms, setSymptoms] = useState("");
+  const [triageContext, setTriageContext] = useState(null);
+  const [selectedSpecialty, setSelectedSpecialty] = useState("");
+  const [triageDraft, setTriageDraft] = useState("");
+  const [profileDirty, setProfileDirty] = useState(false);
   const [recommendations, setRecommendations] = useState([]);
+  const [availability, setAvailability] = useState({});
+  const [availabilityLoading, setAvailabilityLoading] = useState(false);
   const [matchMessage, setMatchMessage] = useState("");
   const [matchError, setMatchError] = useState("");
   const [matchBusy, setMatchBusy] = useState(false);
@@ -57,6 +81,30 @@ export default function CarePortal({ user, role, onLogout, onUserUpdate }) {
   const [appointmentDate, setAppointmentDate] = useState(getTomorrowDate);
   const [profile, setProfile] = useState(user);
   const [appointmentsLoading, setAppointmentsLoading] = useState(true);
+
+  const canLeaveSection = useCallback(
+    (nextSection) =>
+      activeSection !== "profile" ||
+      nextSection === "profile" ||
+      !profileDirty ||
+      window.confirm(
+        "Há alterações no perfil que ainda não foram salvas. Deseja descartá-las?",
+      ),
+    [activeSection, profileDirty],
+  );
+  const navigateSection = useSectionHistory({
+    area: "private",
+    identity: principal,
+    section: activeSection,
+    setSection: setActiveSection,
+    sections: sectionIds,
+    homeSection: "home",
+    canLeave: canLeaveSection,
+  });
+
+  useEffect(() => {
+    if (activeSection !== "profile") setProfileDirty(false);
+  }, [activeSection]);
 
   const visibleSpecialties = useMemo(() => {
     const records = new Map(
@@ -137,6 +185,42 @@ export default function CarePortal({ user, role, onLogout, onUserUpdate }) {
     };
   }, [user.id, directoryReloadKey]);
 
+  useEffect(() => {
+    let active = true;
+    if (!recommendations.length || !appointmentDate) {
+      setAvailability({});
+      setAvailabilityLoading(false);
+      return () => {
+        active = false;
+      };
+    }
+
+    setAvailabilityLoading(true);
+    Promise.all(
+      recommendations.map(async (doctor) => {
+        try {
+          const result = await getDoctorAvailability(
+            doctor.id,
+            appointmentDate,
+          );
+          return [doctor.id, result];
+        } catch (requestError) {
+          return [doctor.id, { error: requestError.message, horarios: [] }];
+        }
+      }),
+    )
+      .then((entries) => {
+        if (active) setAvailability(Object.fromEntries(entries));
+      })
+      .finally(() => {
+        if (active) setAvailabilityLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [appointmentDate, recommendations]);
+
   async function handleMatch(event) {
     event.preventDefault();
     setMatchError("");
@@ -151,6 +235,8 @@ export default function CarePortal({ user, role, onLogout, onUserUpdate }) {
           .split(",")
           .map((item) => item.trim())
           .filter(Boolean),
+        triageId: triageContext?.id,
+        specialty: selectedSpecialty || undefined,
       });
       const matches = Array.isArray(result?.recomendacoes)
         ? result.recomendacoes
@@ -167,9 +253,17 @@ export default function CarePortal({ user, role, onLogout, onUserUpdate }) {
         doctors.length === 0
       ) {
         setMatchMessage("Ainda não há profissionais cadastrados no diretório.");
+      } else if (
+        triageContext &&
+        triageContext.especialidades_sugeridas?.sugeridas_preliminarmente
+          ?.length === 0
+      ) {
+        setMatchMessage(
+          "Não foi encontrada especialidade cadastrada relacionada. Você pode consultar o diretório ou buscar outra necessidade.",
+        );
       } else {
         setMatchMessage(
-          "Nenhum profissional compatível com esta busca. Tente outro termo ou sintoma.",
+          "Nenhum profissional ativo foi encontrado para as especialidades selecionadas.",
         );
       }
     } catch (requestError) {
@@ -184,10 +278,11 @@ export default function CarePortal({ user, role, onLogout, onUserUpdate }) {
     setBookedMessage("");
     try {
       const appointment = await createAppointment({
-        patientId: user.id,
+        patientId: triageContext?.pacienteId || user.id,
         doctorId: doctor.id,
         date: appointmentDate,
         hour,
+        triageId: triageContext?.id,
       });
       setBooking((current) => ({ ...current, [doctor.id]: "" }));
       setBookedMessage(
@@ -202,9 +297,25 @@ export default function CarePortal({ user, role, onLogout, onUserUpdate }) {
     }
   }
 
-  function openMatchmaking(specialty = "") {
-    setNeed(specialty);
-    setActiveSection("matchmaking");
+  function openMatchmaking(specialty = "", triage = null) {
+    setTriageContext(triage);
+    setSelectedSpecialty("");
+    setRecommendations([]);
+    setMatchMessage("");
+    setMatchError("");
+    setNeed(
+      triage?.dados?.queixa_principal ||
+        (typeof specialty === "string" ? specialty : ""),
+    );
+    setSymptoms(
+      Array.isArray(triage?.dados?.sintomas_associados)
+        ? triage.dados.sintomas_associados.join(", ")
+        : "",
+    );
+    if (triage?.preferencias?.data_desejada) {
+      setAppointmentDate(triage.preferencias.data_desejada);
+    }
+    navigateSection("matchmaking");
   }
 
   async function handleProfileSave(payload) {
@@ -215,15 +326,13 @@ export default function CarePortal({ user, role, onLogout, onUserUpdate }) {
     onUserUpdate(updatedUser);
   }
 
-  const sections = role === "paciente" ? PATIENT_SECTIONS : PROFESSIONAL_SECTIONS;
-
   return (
     <main className="app-shell care-shell">
       <TopBar onLogout={onLogout} role={role} user={profile} />
       <SectionNavigation
         active={activeSection}
-        items={sections}
-        onChange={setActiveSection}
+        items={sectionItems}
+        onChange={navigateSection}
       />
       {appointmentsError && activeSection === "home" && (
         <Feedback kind="error">{appointmentsError}</Feedback>
@@ -238,7 +347,7 @@ export default function CarePortal({ user, role, onLogout, onUserUpdate }) {
           directoryErrors={directoryErrors}
           directoryLoading={directoryLoading}
           doctors={doctors}
-          onNavigate={setActiveSection}
+          onNavigate={navigateSection}
           role={role}
           specialties={visibleSpecialties}
           user={profile}
@@ -259,6 +368,8 @@ export default function CarePortal({ user, role, onLogout, onUserUpdate }) {
       {activeSection === "matchmaking" && role === "paciente" && (
         <MatchmakingPanel
           appointmentDate={appointmentDate}
+          availability={availability}
+          availabilityLoading={availabilityLoading}
           booking={booking}
           bookedMessage={bookedMessage}
           matchBusy={matchBusy}
@@ -268,14 +379,25 @@ export default function CarePortal({ user, role, onLogout, onUserUpdate }) {
           onBook={handleBooking}
           onSearch={handleMatch}
           recommendations={recommendations}
+          selectedSpecialty={selectedSpecialty}
           setAppointmentDate={setAppointmentDate}
           setNeed={setNeed}
+          setSelectedSpecialty={setSelectedSpecialty}
           setSymptoms={setSymptoms}
+          triageId={triageContext?.id}
+          triageSpecialties={
+            triageContext?.especialidades_sugeridas
+              ?.sugeridas_preliminarmente || []
+          }
           symptoms={symptoms}
         />
       )}
       {activeSection === "triage" && role === "paciente" && (
-        <TriagePanel onOpenMatchmaking={() => openMatchmaking(need)} />
+        <TriagePanel
+          message={triageDraft}
+          onOpenMatchmaking={(triage) => openMatchmaking("", triage)}
+          setMessage={setTriageDraft}
+        />
       )}
       {activeSection === "appointments" && (
         <AppointmentsPanel
@@ -287,7 +409,12 @@ export default function CarePortal({ user, role, onLogout, onUserUpdate }) {
         />
       )}
       {activeSection === "profile" && (
-        <ProfilePanel onSave={handleProfileSave} role={role} user={profile} />
+        <ProfilePanel
+          onDirtyChange={setProfileDirty}
+          onSave={handleProfileSave}
+          role={role}
+          user={profile}
+        />
       )}
 
       <footer className="page-footer">
