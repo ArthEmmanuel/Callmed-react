@@ -1,6 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { userRole } from "./user.js";
+import {
+  DEFAULT_ACCESSIBILITY_PREFERENCES,
+  normalizeAccessibilityPreferences,
+} from "./accessibility.js";
 
 test("recognizes canonical and legacy administrator records before other roles", () => {
   assert.equal(userRole({ tipo: "admin" }), "admin");
@@ -14,4 +18,29 @@ test("recognizes patient and professional records without defaulting unknown rol
   assert.equal(userRole({ tipo: "medico" }), "medico");
   assert.equal(userRole({ tipo: "clinica" }), null);
   assert.equal(userRole(null), null);
+});
+
+test("normalizes unsupported accessibility preferences to safe defaults", () => {
+  assert.deepEqual(
+    normalizeAccessibilityPreferences({
+      fontSize: "huge",
+      lineSpacing: "wide",
+      theme: "dark",
+      contrast: "high",
+      colorPalette: "colorblind",
+      reduceMotion: true,
+      underlineLinks: true,
+      readableFont: true,
+    }),
+    {
+      ...DEFAULT_ACCESSIBILITY_PREFERENCES,
+      lineSpacing: "wide",
+      theme: "dark",
+      contrast: "high",
+      colorPalette: "colorblind",
+      reduceMotion: true,
+      underlineLinks: true,
+      readableFont: true,
+    },
+  );
 });

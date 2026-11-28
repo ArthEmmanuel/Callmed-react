@@ -121,6 +121,15 @@ favoritados ou comparados em até três profissionais na interface web. A
 porcentagem representa correspondência cadastral e de preferências, não
 qualidade clínica. Nenhum favorito altera elegibilidade.
 
+No Expo, Acessibilidade possui persistência no SecureStore do dispositivo e
+sincronização com `/api/preferencias/acessibilidade`. O tamanho do texto,
+espaçamento, tema, contraste e paleta são aplicados aos componentes compartilhados
+e a aba de Acessibilidade está disponível para todos os perfis autenticados.
+
+Os fluxos críticos web podem ser verificados com `npm run test:e2e`. O script usa
+Playwright diretamente, servidores locais de teste isolados e dados controlados
+do repositório em memória; não realiza chamadas reais ao banco ou a serviços externos.
+
 A rota de disponibilidade consulta a data escolhida, mas a API atualmente usa
 uma grade padrão CallMed e verifica conflitos com agendamentos registrados; não
 há escala individual de cada médico nem localização/modalidade consistentes no

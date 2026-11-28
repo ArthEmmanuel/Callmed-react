@@ -30,6 +30,7 @@ export default function TabLayout() {
       <Tabs.Screen name="triage" options={{ title: "Pré-triagem", tabBarAccessibilityLabel: "Pré-triagem" }} />
       <Tabs.Screen name="appointments" options={{ title: "Agenda", tabBarAccessibilityLabel: "Agenda" }} />
       <Tabs.Screen name="profile" options={{ title: "Perfil", tabBarAccessibilityLabel: "Perfil" }} />
+      <Tabs.Screen name="accessibility" options={{ title: "Acessibilidade", tabBarAccessibilityLabel: "Acessibilidade" }} />
     </Tabs>
   );
 }

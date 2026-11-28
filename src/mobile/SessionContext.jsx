@@ -25,7 +25,14 @@ export function SessionProvider({ children }) {
         const profile = await apiRequest(
           `/perfil/${encodeURIComponent(stored.user.id)}`,
         );
-        if (active) setUser({ ...stored.user, ...profile });
+        if (active) {
+          const restored = { ...stored.user, ...profile };
+          setUser(restored);
+          DeviceEventEmitter.emit(
+            "callmed:accessibility-account",
+            restored.usuarioId || restored.id,
+          );
+        }
       })
       .catch(async () => {
         await clearSession();
@@ -52,6 +59,10 @@ export function SessionProvider({ children }) {
       );
       const userWithProfile = { ...authenticatedUser, ...profile };
       setUser(userWithProfile);
+      DeviceEventEmitter.emit(
+        "callmed:accessibility-account",
+        userWithProfile.usuarioId || userWithProfile.id,
+      );
       return userWithProfile;
     } catch (error) {
       await clearSession();
@@ -70,6 +81,7 @@ export function SessionProvider({ children }) {
   async function logout() {
     await clearSession();
     setUser(null);
+    DeviceEventEmitter.emit("callmed:accessibility-account", null);
   }
 
   const value = useMemo(

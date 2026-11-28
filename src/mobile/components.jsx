@@ -1,10 +1,38 @@
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { theme } from "./theme";
+import { useMobileAccessibility } from "./AccessibilityContext";
+
+export function mobileFontScale(fontSize) {
+  return {
+    small: 0.9,
+    medium: 1.1,
+    large: 1.25,
+    "very-large": 1.45,
+  }[fontSize] || 1;
+}
+
+export function mobileLineScale(lineSpacing) {
+  return {
+    comfortable: 1.12,
+    wide: 1.28,
+  }[lineSpacing] || 1;
+}
+
+function useMobileScale() {
+  const { preferences } = useMobileAccessibility();
+  return {
+    fontScale: mobileFontScale(preferences.fontSize),
+    lineScale: mobileLineScale(preferences.lineSpacing),
+    dark: preferences.theme === "dark",
+    highContrast: preferences.contrast !== "normal",
+  };
+}
 
 export function Page({ children, scroll = true, style }) {
+  const { dark } = useMobileScale();
   const content = <View style={[styles.content, style]}>{children}</View>;
   return (
-    <View style={styles.page}>
+    <View style={[styles.page, dark && styles.darkPage]}>
       {scroll ? (
         <ScrollView
           contentContainerStyle={styles.scrollContent}
@@ -18,19 +46,21 @@ export function Page({ children, scroll = true, style }) {
 }
 
 export function Heading({ eyebrow, title, description }) {
+  const { fontScale, lineScale, dark } = useMobileScale();
   return (
     <View style={styles.heading}>
-      {eyebrow ? <Text style={styles.eyebrow}>{eyebrow.toUpperCase()}</Text> : null}
-      <Text style={styles.title}>{title}</Text>
-      {description ? <Text style={styles.description}>{description}</Text> : null}
+      {eyebrow ? <Text style={[styles.eyebrow, dark && styles.darkText]}>{eyebrow.toUpperCase()}</Text> : null}
+      <Text style={[styles.title, dark && styles.darkText, { fontSize: 25 * fontScale, lineHeight: 32 * lineScale }]}>{title}</Text>
+      {description ? <Text style={[styles.description, dark && styles.darkSecondary, { fontSize: 16 * fontScale, lineHeight: 23 * lineScale }]}>{description}</Text> : null}
     </View>
   );
 }
 
 export function Field({ label, value, onChangeText, placeholder, secureTextEntry, keyboardType, multiline, autoCapitalize, onSubmitEditing, returnKeyType }) {
+  const { fontScale, lineScale, dark, highContrast } = useMobileScale();
   return (
     <View style={styles.field}>
-      <Text style={styles.label}>{label}</Text>
+      <Text style={[styles.label, dark && styles.darkText, { fontSize: 15 * fontScale, lineHeight: 21 * lineScale }]}>{label}</Text>
       <TextInput
         accessibilityLabel={label}
         autoCapitalize={autoCapitalize || "none"}
@@ -43,7 +73,13 @@ export function Field({ label, value, onChangeText, placeholder, secureTextEntry
         secureTextEntry={secureTextEntry}
         returnKeyType={returnKeyType}
         submitBehavior={multiline && onSubmitEditing ? "submit" : undefined}
-        style={[styles.input, multiline && styles.multiline]}
+        style={[
+          styles.input,
+          multiline && styles.multiline,
+          dark && styles.darkInput,
+          highContrast && styles.highContrastInput,
+          { fontSize: 16 * fontScale, lineHeight: 22 * lineScale },
+        ]}
         value={value}
       />
     </View>
@@ -51,6 +87,7 @@ export function Field({ label, value, onChangeText, placeholder, secureTextEntry
 }
 
 export function ActionButton({ label, onPress, loading = false, secondary = false, disabled = false }) {
+  const { fontScale, dark, highContrast } = useMobileScale();
   return (
     <Pressable
       accessibilityRole="button"
@@ -59,6 +96,8 @@ export function ActionButton({ label, onPress, loading = false, secondary = fals
       style={({ pressed }) => [
         styles.button,
         secondary && styles.secondaryButton,
+        dark && secondary && styles.darkSecondaryButton,
+        highContrast && styles.highContrastButton,
         (disabled || loading) && styles.disabledButton,
         pressed && !disabled && !loading && styles.pressedButton,
       ]}
@@ -66,7 +105,7 @@ export function ActionButton({ label, onPress, loading = false, secondary = fals
       {loading ? (
         <ActivityIndicator color={secondary ? theme.colors.primary : theme.colors.surface} />
       ) : (
-        <Text style={[styles.buttonText, secondary && styles.secondaryButtonText]}>
+        <Text style={[styles.buttonText, secondary && styles.secondaryButtonText, dark && styles.darkText, { fontSize: 16 * fontScale }]}>
           {label}
         </Text>
       )}
@@ -75,13 +114,34 @@ export function ActionButton({ label, onPress, loading = false, secondary = fals
 }
 
 export function Card({ children, style }) {
-  return <View style={[styles.card, style]}>{children}</View>;
+  const { dark, highContrast } = useMobileScale();
+  return (
+    <View
+      style={[
+        styles.card,
+        dark && styles.darkCard,
+        highContrast && styles.highContrastCard,
+        style,
+      ]}
+    >
+      {children}
+    </View>
+  );
 }
 
 export function Notice({ children, error = false }) {
   if (!children) return null;
+  const { fontScale, lineScale, dark } = useMobileScale();
   return (
-    <Text accessibilityRole="alert" style={[styles.notice, error ? styles.errorNotice : styles.successNotice]}>
+    <Text
+      accessibilityRole="alert"
+      style={[
+        styles.notice,
+        error ? styles.errorNotice : styles.successNotice,
+        dark && styles.darkNotice,
+        { fontSize: 14 * fontScale, lineHeight: 21 * lineScale },
+      ]}
+    >
       {children}
     </Text>
   );
@@ -91,6 +151,7 @@ export const mobileStyles = styles;
 
 const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: theme.colors.background },
+  darkPage: { backgroundColor: "#141827" },
   scrollContent: { flexGrow: 1, paddingBottom: theme.spacing.large },
   content: { flex: 1, gap: theme.spacing.medium, padding: theme.spacing.medium },
   heading: { gap: 7, marginBottom: 4 },
@@ -139,4 +200,23 @@ const styles = StyleSheet.create({
   notice: { borderRadius: theme.radius.medium, padding: 12, fontSize: 14, lineHeight: 21 },
   errorNotice: { color: theme.colors.error, backgroundColor: theme.colors.errorSoft },
   successNotice: { color: "#147253", backgroundColor: theme.colors.successSoft },
+  darkText: { color: "#f4f7ff" },
+  darkSecondary: { color: "#c4cbea" },
+  darkInput: {
+    borderColor: "#6070a1",
+    color: "#f4f7ff",
+    backgroundColor: "#20283e",
+  },
+  highContrastInput: { borderWidth: 2, borderColor: "#171b43" },
+  darkCard: {
+    borderColor: "#6070a1",
+    backgroundColor: "#20283e",
+  },
+  highContrastCard: { borderWidth: 2, borderColor: "#171b43" },
+  highContrastButton: { borderWidth: 2, borderColor: "#171b43" },
+  darkSecondaryButton: {
+    borderColor: "#dce7ff",
+    backgroundColor: "#20283e",
+  },
+  darkNotice: { borderWidth: 1, borderColor: "#6070a1" },
 });

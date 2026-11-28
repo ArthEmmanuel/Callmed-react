@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { StyleSheet, Text } from "react-native";
+import { Pressable, StyleSheet, Text } from "react-native";
 import { apiRequest } from "../../src/mobile/api";
 import { ActionButton, Card, Field, Heading, Notice, Page } from "../../src/mobile/components";
 import { useSession } from "../../src/mobile/SessionContext";
@@ -49,6 +49,27 @@ export default function ProfileScreen() {
     } catch (error) {
       setNotificationError(error.message);
     }
+
+    async function markNotificationRead(notification) {
+      if (notification.lida) return;
+      setNotificationError("");
+      try {
+        await apiRequest(
+          `/notificacoes/${encodeURIComponent(notification.id)}/lida`,
+          { method: "PATCH" },
+        );
+        setNotifications((current) =>
+          current.map((item) =>
+            item.id === notification.id
+              ? { ...item, lida: true, lidaEm: new Date().toISOString() }
+              : item,
+          ),
+        );
+        setNotificationCount((current) => Math.max(0, current - 1));
+      } catch (error) {
+        setNotificationError(error.message);
+      }
+    }
   }
 
   async function saveProfile() {
@@ -91,10 +112,23 @@ export default function ProfileScreen() {
           <Text style={styles.role}>Você não possui notificações no momento.</Text>
         ) : (
           notifications.slice(0, 10).map((item) => (
-            <View key={item.id} style={styles.notificationRow}>
+            <Pressable
+              accessibilityRole="button"
+              key={item.id}
+              onPress={() => markNotificationRead(item)}
+              style={[
+                styles.notificationRow,
+                !item.lida && styles.notificationUnread,
+              ]}
+            >
               <Text style={styles.notificationTitle}>{item.titulo}</Text>
               <Text style={styles.role}>{item.mensagem}</Text>
-            </View>
+              {!item.lida ? (
+                <Text style={styles.notificationAction}>
+                  Marcar como lida
+                </Text>
+              ) : null}
+            </Pressable>
           ))
         )}
         {notificationCount > 0 ? (
@@ -122,5 +156,7 @@ export default function ProfileScreen() {
 const styles = StyleSheet.create({
   role: { color: theme.colors.secondary, fontSize: 15 },
   notificationRow: { gap: 4, borderBottomWidth: 1, borderBottomColor: theme.colors.border, paddingVertical: 10 },
+  notificationUnread: { borderLeftWidth: 4, borderLeftColor: theme.colors.primary, paddingLeft: 8 },
   notificationTitle: { color: theme.colors.text, fontSize: 15, fontWeight: "700" },
+  notificationAction: { color: theme.colors.primaryDark, fontSize: 13, fontWeight: "700" },
 });
