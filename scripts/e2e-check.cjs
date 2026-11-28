@@ -73,6 +73,8 @@ async function main() {
 
     const context = await browser.newContext();
     const page = await context.newPage();
+    const pageErrors = [];
+    page.on("pageerror", (error) => pageErrors.push(error.message));
 
     await login(page, "sabrina@AgendaMed.com");
     await page.waitForURL(/\/paciente$/, { timeout: 15_000 });
@@ -87,15 +89,93 @@ async function main() {
       throw new Error("Filtro deixou aparecer profissional incompatível.");
     }
 
-    await page.getByRole("button", { name: "Acessibilidade" }).click();
+    await page.getByRole("button", { name: "Solicitar consulta", exact: true }).click();
+    await page.getByText(/Aguarde a confirma/).waitFor({ state: "visible", timeout: 15_000 });
+    await page.getByRole("button", { name: "Acessibilidade", exact: true }).click();
     await page.getByLabel("Tema").selectOption("dark");
     const theme = await page.locator("html").getAttribute("data-theme");
     if (theme !== "dark") throw new Error("Tema de acessibilidade não foi aplicado.");
+    await page.waitForFunction(
+      () => document.querySelector(".accessibility-status")?.textContent.includes("salvas neste dispositivo e na sua conta"),
+      null,
+      { timeout: 10_000 },
+    ).catch(async () => {
+      const status = await page.locator(".accessibility-status").textContent().catch(() => "ausente");
+      throw new Error(`Preferência não foi salva antes da atualização: ${status}`);
+    });
     await page.reload();
     await page.waitForLoadState("domcontentloaded");
     const persistedTheme = await page.locator("html").getAttribute("data-theme");
     if (persistedTheme !== "dark") {
       throw new Error("Tema de acessibilidade não persistiu após reload.");
+    }
+    await page.getByRole("button", { name: "Acessibilidade", exact: true }).click();
+    await page.waitForFunction(
+      () => document.querySelector(".accessibility-status")?.textContent.includes("na sua conta"),
+      null,
+      { timeout: 10_000 },
+    ).catch(async () => {
+      const status = await page.locator(".accessibility-status").textContent().catch(() => "ausente");
+      throw new Error(`Preferência não foi sincronizada com a conta: ${status}`);
+    });
+    const accountPreferences = await page.evaluate(async () => {
+      const response = await fetch(
+        "http://127.0.0.1:5055/api/preferencias/acessibilidade",
+        {
+          headers: {
+            Authorization: `Bearer ${localStorage.getItem("callmed_token")}`,
+          },
+        },
+      );
+      return response.json();
+    });
+    if (accountPreferences?.preferences?.theme !== "dark") {
+      throw new Error(`A API não persistiu a preferência da conta: ${JSON.stringify(accountPreferences)}`);
+    }
+    await page.evaluate(() => localStorage.removeItem("callmed_accessibility_preferences"));
+    await page.getByRole("button", { name: "Sair", exact: true }).click();
+    await page.getByLabel("E-mail").waitFor({ state: "visible" });
+    await page.reload();
+    await login(page, "sabrina@AgendaMed.com");
+    await page.waitForURL(/\/paciente$/, { timeout: 15_000 });
+    await page.getByRole("button", { name: "Acessibilidade", exact: true }).click();
+    await page.waitForFunction(
+      () => document.documentElement.dataset.theme === "dark",
+      null,
+      { timeout: 10_000 },
+    ).catch(async () => {
+      const value = await page.locator("#accessibility-theme").inputValue().catch(() => "ausente");
+      throw new Error(`Preferência da conta não foi restaurada: ${value}`);
+    });
+    await page.getByLabel("Tema").selectOption("light");
+    await page.evaluate(() => localStorage.removeItem("callmed_accessibility_preferences"));
+    await page.getByRole("button", { name: "Sair", exact: true }).click();
+    await page.getByLabel("E-mail").waitFor({ state: "visible" });
+    await page.reload();
+    await login(page, "sabrina@AgendaMed.com");
+    await page.waitForURL(/\/paciente$/, { timeout: 15_000 });
+    await page.getByRole("button", { name: "Acessibilidade", exact: true }).click();
+    await page.waitForFunction(
+      () => document.documentElement.dataset.theme === "light",
+      null,
+      { timeout: 10_000 },
+    ).catch(async () => {
+      const value = await page.locator("#accessibility-theme").inputValue().catch(() => "ausente");
+      throw new Error(`Preferência não sincronizada antes do logout não foi recuperada: ${value}`);
+    });
+    await page.getByRole("button", { name: "Fechar acessibilidade" }).click();
+    const homeButton = page.locator('[data-section-id="home"]');
+    await homeButton.waitFor({ state: "visible" });
+    await page.waitForFunction(
+      () => document.querySelector('[data-section-id="home"]')?.getAttribute("aria-current") === "page",
+    );
+    await page.getByRole("button", { name: "Acessibilidade", exact: true }).click();
+    await page.keyboard.press("Escape");
+    await page.waitForFunction(
+      () => document.querySelector('[data-section-id="home"]')?.getAttribute("aria-current") === "page",
+    );
+    if (pageErrors.length) {
+      throw new Error(`Erro no navegador: ${pageErrors.join("; ")}`);
     }
     await context.close();
 
