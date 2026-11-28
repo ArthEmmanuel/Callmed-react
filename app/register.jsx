@@ -1,23 +1,10 @@
 import { Link, Redirect, useRouter } from "expo-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import { ActionButton, Card, Field, Heading, Notice, Page } from "../src/mobile/components";
 import { useSession } from "../src/mobile/SessionContext";
 import { theme } from "../src/mobile/theme";
-
-const SPECIALTIES = [
-  "Cardiologia",
-  "Clínica Geral",
-  "Dermatologia",
-  "Endocrinologia",
-  "Ginecologia",
-  "Neurologia",
-  "Oftalmologia",
-  "Ortopedia",
-  "Pediatria",
-  "Psiquiatria",
-  "Urologia",
-];
+import { apiRequest } from "../src/mobile/api";
 
 export default function RegisterScreen() {
   const router = useRouter();
@@ -26,10 +13,28 @@ export default function RegisterScreen() {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [specialties, setSpecialties] = useState([]);
   const [specialtyIndex, setSpecialtyIndex] = useState(0);
+  const [specialtiesLoading, setSpecialtiesLoading] = useState(true);
+  const [specialtiesError, setSpecialtiesError] = useState("");
   const [crm, setCrm] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    apiRequest("/catalogo/especialidades")
+      .then((records) => {
+        if (active) setSpecialties(records.filter((item) => item?.nome));
+      })
+      .catch((requestError) => {
+        if (active) setSpecialtiesError(requestError.message);
+      })
+      .finally(() => {
+        if (active) setSpecialtiesLoading(false);
+      });
+    return () => { active = false; };
+  }, []);
 
   if (user) return <Redirect href="/(tabs)" />;
 
@@ -43,9 +48,15 @@ export default function RegisterScreen() {
       setError("A senha deve ter pelo menos 8 caracteres.");
       return;
     }
-    if (profileType === "medico" && !crm.trim()) {
-      setError("Informe seu CRM para cadastrar o perfil profissional.");
-      return;
+    if (profileType === "medico") {
+      if (!specialties[specialtyIndex]?.nome) {
+        setError("Selecione uma especialidade ativa do catálogo.");
+        return;
+      }
+      if (!crm.trim()) {
+        setError("Informe seu CRM para cadastrar o perfil profissional.");
+        return;
+      }
     }
     const payload = {
       nome: name.trim(),
@@ -55,7 +66,7 @@ export default function RegisterScreen() {
     };
     if (profileType === "medico") {
       payload.tipoClinica = "medico";
-      payload.especialidade = SPECIALTIES[specialtyIndex];
+      payload.especialidade = specialties[specialtyIndex].nome;
       payload.crm = crm.trim();
     }
 
@@ -102,16 +113,20 @@ export default function RegisterScreen() {
             <View style={styles.specialty}>
               <Text style={styles.fieldLabel}>Especialidade</Text>
               <View style={styles.specialtyControls}>
-                <Pressable accessibilityLabel="Especialidade anterior" onPress={() => setSpecialtyIndex((specialtyIndex + SPECIALTIES.length - 1) % SPECIALTIES.length)} style={styles.stepButton}>
+                <Pressable accessibilityLabel="Especialidade anterior" disabled={specialtiesLoading || specialties.length === 0} onPress={() => setSpecialtyIndex((specialtyIndex + specialties.length - 1) % specialties.length)} style={styles.stepButton}>
                   <Text style={styles.stepText}>‹</Text>
                 </Pressable>
-                <Text accessibilityLiveRegion="polite" style={styles.specialtyValue}>{SPECIALTIES[specialtyIndex]}</Text>
-                <Pressable accessibilityLabel="Próxima especialidade" onPress={() => setSpecialtyIndex((specialtyIndex + 1) % SPECIALTIES.length)} style={styles.stepButton}>
+                <Text accessibilityLiveRegion="polite" style={styles.specialtyValue}>{specialtiesLoading ? "Carregando catálogo..." : specialties[specialtyIndex]?.nome || "Sem especialidades ativas"}</Text>
+                <Pressable accessibilityLabel="Próxima especialidade" disabled={specialtiesLoading || specialties.length === 0} onPress={() => setSpecialtyIndex((specialtyIndex + 1) % specialties.length)} style={styles.stepButton}>
                   <Text style={styles.stepText}>›</Text>
                 </Pressable>
               </View>
+              {specialtiesError ? <Text style={styles.link}>Não foi possível carregar as especialidades.</Text> : null}
             </View>
             <Field autoCapitalize="characters" label="CRM" onChangeText={setCrm} placeholder="Ex.: 123456-SP" value={crm} />
+            <Text style={styles.safetyNote}>
+              O perfil fica pendente até a clínica validar o CRM e a especialidade. Ele só aparece na busca depois dessa conferência.
+            </Text>
           </>
         )}
       </Card>

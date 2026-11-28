@@ -17,7 +17,7 @@ biblioteca de rotas. A interface e a lógica foram separadas por responsabilidad
 - `src/services/`: autenticação, matchmaking e agendamentos; os endpoints e o
   contrato existente é mantido, com `triagemId` opcional para conectar a
   pré-triagem ao matchmaking e ao agendamento.
-- `src/constants/` e `src/utils/`: opções médicas, datas e identificação de perfil.
+- `src/utils/`: datas e identificação de perfil; especialidades vêm do catálogo da API.
 - `src/styles/tokens.css`: cores, gradientes, tipografia, sombras, bordas e
   transições centrais da identidade CallMed.
 
@@ -68,8 +68,10 @@ npm run mobile
 O exemplo usa `http://10.0.2.2:5000/api` para o emulador Android conversar com
 a API local no computador. Em um aparelho físico, troque
 `EXPO_PUBLIC_API_URL` pelo endereço IP local do computador e mantenha ambos na
-mesma rede Wi-Fi. Em produção, use a URL HTTPS real do Railway. Acesse com um
-emulador conectado ou o aplicativo Expo Go. `npm run mobile:export` valida e
+mesma rede Wi-Fi. O bundle publicado usa a API do Railway por padrão quando
+`EXPO_PUBLIC_API_URL` não é informado; a URL `10.0.2.2` fica restrita ao modo de
+desenvolvimento. Acesse com um emulador conectado ou o aplicativo Expo Go.
+`npm run mobile:export` valida e
 gera o bundle Android em `dist-mobile/`, sem interferir no `dist/` usado pela
 publicação web; não gera um APK instalável. A distribuição requer assinatura
 e build com EAS.
@@ -104,6 +106,20 @@ tem a especialidade selecionada. Quando o cadastro não retorna profissionais,
 a interface informa o estado vazio em vez de criar resultados.
 Favoritos guardam somente IDs de profissionais nas configurações privadas do
 usuário autenticado; não alteram a ordem nem a alegação de adequação clínica.
+
+A busca tradicional na web e no Expo combina filtros por profissional,
+especialidade cadastrada, clínica ativa, localização e modalidade existente nos
+perfis. Os filtros de especialidade e clínica enviam IDs validados pelo backend.
+Resultados são ordenados por relevância ou nome e paginados pela API; mudar um
+filtro limpa os resultados anteriores até a nova busca ser concluída. A data
+selecionada consulta a agenda real em endpoint separado e não remove
+profissionais da busca por disponibilidade estimada.
+
+A busca inteligente apresenta compatibilidade determinística calculada pelo
+backend, com justificativas e dados não verificados. Os cartões podem ser
+favoritados ou comparados em até três profissionais na interface web. A
+porcentagem representa correspondência cadastral e de preferências, não
+qualidade clínica. Nenhum favorito altera elegibilidade.
 
 A rota de disponibilidade consulta a data escolhida, mas a API atualmente usa
 uma grade padrão CallMed e verifica conflitos com agendamentos registrados; não

@@ -2,6 +2,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import AuthScreen from "./components/auth/AuthScreen.jsx";
 import AdminDashboard from "./components/admin/AdminDashboard.jsx";
 import CarePortal from "./components/dashboard/CarePortal.jsx";
+import Button from "./components/ui/Button.jsx";
+import Feedback from "./components/ui/Feedback.jsx";
+import { useAccessibility } from "./accessibility/AccessibilityContext.jsx";
 import {
   clearAppExitConfirmation,
   confirmAppExit,
@@ -21,6 +24,7 @@ import {
 import { userRole } from "./utils/user.js";
 
 export default function App() {
+  const { syncAccount } = useAccessibility();
   const [session, setSession] = useState(null);
   const [booting, setBooting] = useState(
     Boolean(localStorage.getItem("callmed_token")),
@@ -242,6 +246,24 @@ export default function App() {
     [authMode],
   );
 
+  const role = session ? userRole(session.user) : null;
+  useEffect(() => {
+    syncAccount(session?.user?.usuarioId || session?.user?.id || null);
+  }, [session?.user?.id, session?.user?.usuarioId, syncAccount]);
+
+  useEffect(() => {
+    const route = session
+      ? {
+          paciente: "/paciente",
+          medico: "/profissional",
+          admin: "/admin",
+        }[role] || "/"
+      : "/";
+    if (window.location.pathname !== route) {
+      window.history.replaceState(window.history.state, "", route);
+    }
+  }, [role, session]);
+
   if (booting) {
     return (
       <main className="loading-screen" aria-live="polite">
@@ -268,9 +290,21 @@ export default function App() {
     );
   }
 
-  const role = userRole(session.user);
   if (role === "admin") {
     return <AdminDashboard onLogout={handleLogout} user={session.user} />;
+  }
+  if (role !== "paciente" && role !== "medico") {
+    return (
+      <main className="loading-screen" aria-live="polite">
+        <p>Não foi possível identificar o perfil desta conta. Entre novamente ou fale com o suporte.</p>
+        <Feedback kind="error">
+          O painel foi bloqueado porque o tipo de conta não foi reconhecido.
+        </Feedback>
+        <Button onClick={handleLogout} type="button">
+          Sair da conta
+        </Button>
+      </main>
+    );
   }
 
   return (

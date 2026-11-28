@@ -2,7 +2,10 @@ import * as SecureStore from "expo-secure-store";
 import { DeviceEventEmitter } from "react-native";
 
 const API_URL = (
-  process.env.EXPO_PUBLIC_API_URL || "http://10.0.2.2:5000/api"
+  process.env.EXPO_PUBLIC_API_URL ||
+  (__DEV__
+    ? "http://10.0.2.2:5000/api"
+    : "https://callmed-backend.up.railway.app/api")
 ).replace(/\/+$/, "");
 const TOKEN_KEY = "callmed_token";
 const USER_KEY = "callmed_user";

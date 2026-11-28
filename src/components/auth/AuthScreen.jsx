@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import Brand from "../Brand.jsx";
 import Button from "../ui/Button.jsx";
 import Feedback from "../ui/Feedback.jsx";
+import AccessibilityPanel from "../accessibility/AccessibilityPanel.jsx";
 import DoctorFields from "./DoctorFields.jsx";
 import {
   DEMO_ACCOUNTS,
@@ -24,6 +25,7 @@ export default function AuthScreen({
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [registrationDirty, setRegistrationDirty] = useState(false);
+  const [accessibilityOpen, setAccessibilityOpen] = useState(false);
 
   useEffect(() => {
     if (!registering) {
@@ -81,6 +83,14 @@ export default function AuthScreen({
               ? "Escolha seu perfil para começar."
               : "Bem-vindo de volta! Estamos felizes em ter você por aqui."}
           </p>
+          <button
+            aria-haspopup="dialog"
+            className="auth-accessibility-link"
+            onClick={() => setAccessibilityOpen(true)}
+            type="button"
+          >
+            Acessibilidade
+          </button>
           <Feedback>{notice}</Feedback>
           <Feedback kind="error">{error}</Feedback>
 
@@ -244,6 +254,26 @@ export default function AuthScreen({
           )}
         </div>
       </section>
+      {accessibilityOpen && (
+        <div className="accessibility-overlay">
+          <div
+            aria-labelledby="accessibility-title"
+            aria-modal="true"
+            className="accessibility-dialog"
+            role="dialog"
+          >
+            <Button
+              className="accessibility-dialog-close"
+              onClick={() => setAccessibilityOpen(false)}
+              type="button"
+              variant="quiet"
+            >
+              Fechar acessibilidade
+            </Button>
+            <AccessibilityPanel />
+          </div>
+        </div>
+      )}
     </main>
   );
 }

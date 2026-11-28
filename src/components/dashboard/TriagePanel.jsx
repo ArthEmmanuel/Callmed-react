@@ -3,7 +3,7 @@ import { getTriageConversations, sendTriageMessage, startTriageConversation } fr
 import Button from "../ui/Button.jsx";
 import Feedback from "../ui/Feedback.jsx";
 
-const TERMINAL_STATES = new Set(["urgent_referral", "pending_matchmaking"]);
+const TERMINAL_STATES = new Set(["urgent_referral", "pending_matchmaking", "completed"]);
 
 export default function TriagePanel({
   onOpenMatchmaking,
@@ -84,6 +84,10 @@ export default function TriagePanel({
             regras de segurança e as recomendações continuam sob controle do
             CallMed; isto não é diagnóstico nem substitui um profissional.
           </p>
+          <p>
+            Você pode responder com suas palavras, acrescentar sintomas ou
+            corrigir algo que contou antes.
+          </p>
         </div>
         <span aria-hidden="true" className="heading-icon">
           ✦
@@ -91,11 +95,22 @@ export default function TriagePanel({
       </div>
 
       <Feedback kind="error">{error}</Feedback>
+      {(error || conversation?.motor_interpretacao?.provedor === "regras_locais") && (
+        <Button
+          onClick={() => onOpenMatchmaking(null)}
+          type="button"
+          variant="quiet-light"
+        >
+          Continuar pela busca manual
+        </Button>
+      )}
       {conversation?.motor_interpretacao && (
         <p className="triage-engine-note">
           {conversation.motor_interpretacao.provedor === "aguardando_consentimento"
             ? "Interpretação externa aguarda seu consentimento"
-            : `Interpretação ativa: ${conversation.motor_interpretacao.provedor}`}
+            : conversation.motor_interpretacao.provedor === "regras_locais"
+              ? "Triagem por regras locais; IA externa não está sendo usada nesta conversa."
+              : `Interpretação externa ativa: ${conversation.motor_interpretacao.provedor}`}
           {conversation.motor_interpretacao.modelo
             ? ` · ${conversation.motor_interpretacao.modelo}`
             : ""}

@@ -10,6 +10,19 @@ export default function AppointmentsPanel({
   role,
 }) {
   const patientView = role === "paciente";
+  const statusLabel = (status) => {
+    const normalized = String(status || "").toLocaleLowerCase("pt-BR");
+    if (["pendente_confirmacao", "agendado", "pendente"].includes(normalized)) {
+      return "Aguardando confirmação";
+    }
+    if (["confirmado", "confirmada"].includes(normalized)) return "Consulta confirmada";
+    if (["cancelado", "cancelada"].includes(normalized)) return "Consulta cancelada";
+    if (["reagendado", "reagendada"].includes(normalized)) return "Consulta reagendada";
+    if (["concluido", "concluida", "concluído", "concluída"].includes(normalized)) {
+      return "Consulta concluída";
+    }
+    return status || "Status não informado";
+  };
 
   return (
     <section className="panel appointments-panel">
@@ -72,7 +85,7 @@ export default function AppointmentsPanel({
                 )}
               </div>
               <span className="status-pill">
-                {appointment.status || "agendado"}
+                {statusLabel(appointment.status)}
               </span>
             </article>
           ))}

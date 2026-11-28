@@ -10,6 +10,20 @@ function labelForRole(user) {
   return user?.tipo === "paciente" ? "Profissional" : "Paciente";
 }
 
+function statusLabel(status) {
+  const normalized = String(status || "").toLocaleLowerCase("pt-BR");
+  if (["pendente_confirmacao", "agendado", "pendente"].includes(normalized)) {
+    return "Aguardando confirmação";
+  }
+  if (["confirmado", "confirmada"].includes(normalized)) return "Consulta confirmada";
+  if (["cancelado", "cancelada"].includes(normalized)) return "Consulta cancelada";
+  if (["reagendado", "reagendada"].includes(normalized)) return "Consulta reagendada";
+  if (["concluido", "concluida", "concluído", "concluída"].includes(normalized)) {
+    return "Consulta concluída";
+  }
+  return status || "Status não informado";
+}
+
 export default function AppointmentsScreen() {
   const { user } = useSession();
   const [appointments, setAppointments] = useState([]);
@@ -82,7 +96,7 @@ export default function AppointmentsScreen() {
                 <Text style={styles.date}>{appointment.data || "Data não informada"}</Text>
                 <Text style={styles.time}>{appointment.hora || "Horário não informado"}</Text>
               </View>
-              <Text style={[styles.status, canceled && styles.canceled]}>{appointment.status || "agendado"}</Text>
+              <Text style={[styles.status, canceled && styles.canceled]}>{statusLabel(appointment.status)}</Text>
             </View>
             <View style={styles.separator} />
             <Text style={styles.name}>

@@ -10,6 +10,38 @@
       name="description"
       content="Conecte-se a profissionais de saúde e encontre atendimento na CallMed."
     />
+    <script>
+      try {
+        const saved = JSON.parse(
+          localStorage.getItem("callmed_accessibility_preferences") || "{}",
+        );
+        const values = {
+          fontSize: ["default", "small", "medium", "large", "very-large"],
+          lineSpacing: ["normal", "comfortable", "wide"],
+          theme: ["callmed", "light", "dark"],
+          contrast: ["normal", "high", "enhanced"],
+          colorPalette: ["standard", "colorblind"],
+        };
+        for (const [key, options] of Object.entries(values)) {
+          document.documentElement.dataset[
+            key === "colorPalette" ? "colorPalette" : key
+          ] = options.includes(saved[key]) ? saved[key] : (
+            { fontSize: "default", lineSpacing: "normal", theme: "callmed", contrast: "normal", colorPalette: "standard" }[key]
+          );
+        }
+        for (const key of ["reduceMotion", "underlineLinks", "readableFont"]) {
+          document.documentElement.dataset[
+            key === "reduceMotion"
+              ? "reduceMotion"
+              : key === "underlineLinks"
+                ? "underlineLinks"
+                : "readableFont"
+          ] = String(saved[key] === true);
+        }
+      } catch {
+        document.documentElement.dataset.theme = "callmed";
+      }
+    </script>
     <title>CallMed | Cuidado conectado</title>
   </head>
   <body>

@@ -8,7 +8,9 @@ function getInitialValues(fields, record) {
     if (record && Object.prototype.hasOwnProperty.call(record, field.name)) {
       const value = record[field.name];
       values[field.name] =
-        field.type === "date" && typeof value === "string"
+        field.type === "json" && value && typeof value === "object"
+          ? JSON.stringify(value, null, 2)
+          : field.type === "date" && typeof value === "string"
           ? value.slice(0, 10)
           : value == null
             ? ""
@@ -32,6 +34,7 @@ export default function AdminFormDialog({
 }) {
   const initialValuesRef = useRef(getInitialValues(fields, record));
   const [values, setValues] = useState(initialValuesRef.current);
+  const [parseError, setParseError] = useState("");
   const dialogRef = useRef(null);
   const uniqueOverlayId = overlayId;
   const handlersRef = useRef({ busy, onClose, uniqueOverlayId, values });
@@ -140,6 +143,7 @@ export default function AdminFormDialog({
   }
 
   function updateField(event) {
+    setParseError("");
     setValues((current) => ({ ...current, [event.target.name]: event.target.value }));
   }
 
@@ -149,12 +153,26 @@ export default function AdminFormDialog({
 
   function submit(event) {
     event.preventDefault();
+    setParseError("");
     const payload = {};
     for (const field of fields.filter(visible)) {
       if (field.type === "readOnly") continue;
       const value = values[field.name];
       if (field.type === "password" && record && !value) continue;
-      if (value !== "") payload[field.name] = value;
+      if (value !== "") {
+        if (field.name === "crmValidado") {
+          payload[field.name] = value === "true";
+        } else if (field.type === "json") {
+          try {
+            payload[field.name] = JSON.parse(value);
+          } catch {
+            setParseError(`${field.label} precisa conter um JSON válido.`);
+            return;
+          }
+        } else {
+          payload[field.name] = value;
+        }
+      }
     }
     onSave(payload);
   }
@@ -192,6 +210,7 @@ export default function AdminFormDialog({
         </div>
 
         <Feedback kind="error">{error}</Feedback>
+        <Feedback kind="error">{parseError}</Feedback>
 
         <div className="admin-form-grid">
           {fields.filter(visible).map((field) => (
@@ -219,13 +238,13 @@ export default function AdminFormDialog({
                     </option>
                   ))}
                 </select>
-              ) : field.type === "textarea" ? (
+              ) : field.type === "textarea" || field.type === "json" ? (
                 <textarea
                   autoFocus={field.name === fields.find(visible)?.name}
                   name={field.name}
                   onChange={updateField}
                   required={field.required || (field.requiredOnCreate && !record)}
-                  rows={3}
+                  rows={field.type === "json" ? 9 : 3}
                   value={values[field.name] || ""}
                 />
               ) : (

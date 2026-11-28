@@ -3,6 +3,7 @@ import { deleteAdminRecord, loadAdminData, saveAdminRecord } from "../../service
 import { getAdminResourceConfig } from "./resourceConfig.js";
 import AdminOverview from "./AdminOverview.jsx";
 import AdminResourcePanel from "./AdminResourcePanel.jsx";
+import AccessibilityPanel from "../accessibility/AccessibilityPanel.jsx";
 import TopBar from "../dashboard/TopBar.jsx";
 import SectionNavigation from "../ui/SectionNavigation.jsx";
 import Feedback from "../ui/Feedback.jsx";
@@ -18,6 +19,7 @@ const ADMIN_SECTIONS = [
   { id: "clinics", label: "Clínicas", icon: "⌂" },
   { id: "specialties", label: "Especialidades", icon: "✳" },
   { id: "appointments", label: "Agendamentos", icon: "▦" },
+  { id: "accessibility", label: "Acessibilidade", icon: "◎" },
 ];
 const ADMIN_SECTION_IDS = ADMIN_SECTIONS.map((section) => section.id);
 
@@ -108,6 +110,8 @@ export default function AdminDashboard({ user, onLogout }) {
         </section>
       ) : activeSection === "overview" ? (
         <AdminOverview data={normalizedData} onNavigate={navigateSection} />
+      ) : activeSection === "accessibility" ? (
+        <AccessibilityPanel />
       ) : (
         <AdminResourcePanel
           config={config}

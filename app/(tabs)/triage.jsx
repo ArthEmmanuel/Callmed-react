@@ -5,6 +5,7 @@ import { ActionButton, Card, Field, Heading, Notice, Page } from "../../src/mobi
 import { useSession } from "../../src/mobile/SessionContext";
 import { theme } from "../../src/mobile/theme";
 import { getTomorrowDate } from "../../src/mobile/dates";
+import { appointmentRequestKey, createRequestId } from "../../src/utils/requestId";
 
 export default function TriageScreen() {
   const { user } = useSession();
@@ -23,6 +24,7 @@ export default function TriageScreen() {
   const [notice, setNotice] = useState("");
   const [bookingId, setBookingId] = useState(null);
   const requestInFlightRef = useRef(false);
+  const appointmentRequestIdsRef = useRef(new Map());
 
   const messages = useMemo(
     () => (Array.isArray(conversation?.mensagens) ? conversation.mensagens : []),
@@ -56,6 +58,10 @@ export default function TriageScreen() {
 
   useEffect(() => {
     if (!isPatient || conversation?.estado !== "pending_matchmaking") return undefined;
+    if (!selectedSpecialty) {
+      setRecommendations([]);
+      return undefined;
+    }
     let active = true;
     async function findProfessionals() {
       setBusy(true);
@@ -63,14 +69,11 @@ export default function TriageScreen() {
       setNotice("");
       setRecommendations([]);
       try {
-        const details = conversation.matchmaking?.entrada || {};
-        const symptoms = details.sintomas?.sintomas_associados || [];
         const payload = {
+          modo: "pre_triagem",
           triagemId: conversation.id,
-          necessidade: details.queixa_principal || "",
-          sintomas: Array.isArray(symptoms) ? symptoms : [],
+          especialidade: selectedSpecialty,
         };
-        if (selectedSpecialty) payload.especialidade = selectedSpecialty;
         const result = await apiRequest("/matchmaking", {
           method: "POST",
           body: JSON.stringify(payload),
@@ -78,7 +81,7 @@ export default function TriageScreen() {
         if (active) {
           setRecommendations(Array.isArray(result?.recomendacoes) ? result.recomendacoes : []);
           if (!result?.recomendacoes?.length) {
-            setNotice("A pré-triagem foi salva, mas não encontrei profissionais compatíveis no cadastro atual.");
+            setNotice(`Não encontramos profissionais ativos em ${selectedSpecialty} no momento. Você pode tentar outra especialidade sugerida.`);
           }
         }
       } catch (requestError) {
@@ -163,25 +166,30 @@ export default function TriageScreen() {
     setBookingId(doctor.id);
     setError("");
     setNotice("");
+    const requestKey = appointmentRequestKey(
+      conversation.pacienteId || user.id,
+      doctor.id,
+      appointmentDate,
+      hour,
+    );
+    const clientRequestId =
+      appointmentRequestIdsRef.current.get(requestKey) || createRequestId();
+    appointmentRequestIdsRef.current.set(requestKey, clientRequestId);
     try {
-      const query = new URLSearchParams({ data: appointmentDate, hora: hour });
-      const availability = await apiRequest(
-        `/medicos/${encodeURIComponent(doctor.id)}/disponibilidade?${query}`,
-      );
-      if (!availability?.horarios?.some((slot) => slot.hora === hour && slot.disponivel)) {
-        throw new Error("Esse horário não está mais disponível. Escolha outro.");
-      }
       await apiRequest("/agendamentos", {
         method: "POST",
         body: JSON.stringify({
           pacienteId: conversation.pacienteId || user.id,
           medicoId: doctor.id,
           data: appointmentDate,
-          hora: hour,
+          hora: hour.hora,
+          clinicaId: hour.clinicaId,
           triagemId: conversation.id,
+          clientRequestId,
         }),
       });
-      setNotice(`Consulta com ${doctor.nome} agendada para ${appointmentDate} às ${hour}.`);
+      appointmentRequestIdsRef.current.delete(requestKey);
+      setNotice(`Solicitação enviada para ${doctor.nome} em ${appointmentDate} às ${hour.hora}. Aguarde a confirmação da clínica ou do profissional.`);
     } catch (requestError) {
       setError(requestError.message);
     } finally {
@@ -233,6 +241,9 @@ export default function TriageScreen() {
         <Text style={styles.safetyNote}>
           Assistente automatizado: não faz diagnóstico nem recomenda medicamentos. Se sentir risco imediato, procure emergência ou ligue 192 no Brasil.
         </Text>
+        <Text style={styles.safetyNote}>
+          Responda com suas palavras. Você pode acrescentar sintomas ou corrigir o que contou antes.
+        </Text>
         {conversation?.motor_interpretacao && (
           <Text style={styles.safetyNote}>
             {conversation.motor_interpretacao.provedor === "aguardando_consentimento"
@@ -257,7 +268,7 @@ export default function TriageScreen() {
                 );
               })}
             </ScrollView>
-            {conversation?.estado !== "urgent_referral" && conversation?.estado !== "pending_matchmaking" && (
+            {conversation?.estado !== "urgent_referral" && conversation?.estado !== "pending_matchmaking" && conversation?.estado !== "completed" && (
               <>
                 <Field
                   label="Sua resposta"
@@ -282,25 +293,30 @@ export default function TriageScreen() {
 
       {conversation?.especialidades_sugeridas?.sugeridas_preliminarmente?.length > 0 && (
         <Card>
-          <Text style={styles.cardTitle}>Possíveis especialidades</Text>
+          <Text style={styles.cardTitle}>Especialidades relacionadas ao seu relato</Text>
           {conversation.especialidades_sugeridas.sugeridas_preliminarmente.map((specialty) => (
             <Pressable
               accessibilityRole="button"
               accessibilityState={{ selected: selectedSpecialty === specialty }}
               key={specialty}
-              onPress={() => setSelectedSpecialty((current) => current === specialty ? "" : specialty)}
+              onPress={() => setSelectedSpecialty(specialty)}
               style={[styles.hour, selectedSpecialty === specialty && styles.selectedHour]}
             >
               <Text style={styles.specialty}>{specialty}</Text>
+              <Text style={styles.safetyNote}>
+                {conversation.especialidades_sugeridas.justificativas?.find(
+                  (item) => item.especialidade === specialty,
+                )?.justificativa || "Associação preliminar baseada no relato confirmado."}
+              </Text>
             </Pressable>
           ))}
-          <Text style={styles.safetyNote}>Toque em uma opção para filtrar os profissionais. As sugestões são preliminares, baseadas em regras locais, e não constituem diagnóstico.</Text>
+          <Text style={styles.safetyNote}>Escolha uma opção para buscar profissionais cadastrados. As associações são preliminares e não constituem diagnóstico.</Text>
         </Card>
       )}
 
       {recommendations.length > 0 && (
         <Card>
-          <Text style={styles.cardTitle}>Profissionais compatíveis</Text>
+          <Text style={styles.cardTitle}>Profissionais cadastrados na especialidade</Text>
           <Field autoCapitalize="none" label="Data (AAAA-MM-DD)" onChangeText={setAppointmentDate} value={appointmentDate} />
           {recommendations.map((doctor) => (
             <View key={doctor.id} style={styles.doctorCard}>
@@ -313,43 +329,48 @@ export default function TriageScreen() {
                 <Notice error>{availability[doctor.id].error}</Notice>
               ) : (
                 <>
-                  <Text style={styles.safetyNote}>Horários livres na grade padrão CallMed; confirme com a clínica:</Text>
+                  <Text style={styles.safetyNote}>Horários consultados na agenda cadastrada para {appointmentDate}:</Text>
                   <View style={styles.hours}>
                     {(availability[doctor.id]?.horarios || [])
                       .filter((slot) => slot.disponivel)
                       .map((slot) => {
+                        const slotKey = `${slot.hora}|${slot.clinicaId || ""}`;
                         const selected = selectedHours[doctor.id] || "";
                         return (
                           <Pressable
                             accessibilityRole="button"
-                            accessibilityState={{ selected: selected === slot.hora }}
-                            key={slot.hora}
+                            accessibilityState={{ selected: selected === slotKey }}
+                            key={slotKey}
                             onPress={() => setSelectedHours((current) => ({
                               ...current,
-                              [doctor.id]: slot.hora,
+                              [doctor.id]: slotKey,
                             }))}
-                            style={[styles.hour, selected === slot.hora && styles.selectedHour]}
+                            style={[styles.hour, selected === slotKey && styles.selectedHour]}
                           >
-                            <Text style={styles.specialty}>{slot.hora}</Text>
+                            <Text style={styles.specialty}>{slot.hora}{slot.clinicaNome ? ` · ${slot.clinicaNome}` : ""}</Text>
                           </Pressable>
                         );
                       })}
                   </View>
                   {(availability[doctor.id]?.horarios || []).every((slot) => !slot.disponivel) && (
-                    <Text style={styles.safetyNote}>Nenhum horário livre retornado para esta data.</Text>
+                    <Text style={styles.safetyNote}>
+                      {availability[doctor.id]?.estado === "agenda_nao_cadastrada"
+                        ? "Este profissional ainda não tem uma agenda real cadastrada."
+                        : "Não há horários disponíveis cadastrados para esta data."}
+                    </Text>
                   )}
                   {(() => {
-                    const availableHours = (availability[doctor.id]?.horarios || [])
-                      .filter((slot) => slot.disponivel)
-                      .map((slot) => slot.hora);
-                    const selectedHour = availableHours.includes(selectedHours[doctor.id])
-                      ? selectedHours[doctor.id]
-                      : availableHours[0];
-                    return selectedHour ? (
+                    const availableSlots = (availability[doctor.id]?.horarios || [])
+                      .filter((slot) => slot.disponivel);
+                    const selectedKey = selectedHours[doctor.id];
+                    const selectedSlot = availableSlots.find(
+                      (slot) => `${slot.hora}|${slot.clinicaId || ""}` === selectedKey,
+                    ) || availableSlots[0];
+                    return selectedSlot ? (
                       <ActionButton
-                        label={`Solicitar ${selectedHour}`}
+                        label={`Confirmar ${selectedSlot.hora}`}
                         loading={bookingId === doctor.id}
-                        onPress={() => book(doctor, selectedHour)}
+                        onPress={() => book(doctor, selectedSlot)}
                       />
                     ) : null;
                   })()}

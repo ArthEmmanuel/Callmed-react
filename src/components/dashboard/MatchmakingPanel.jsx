@@ -10,14 +10,27 @@ import Feedback from "../ui/Feedback.jsx";
 
 export default function MatchmakingPanel({
   need,
-  setNeed,
-  symptoms,
-  setSymptoms,
+  manualFilters,
+  setManualFilters,
   triageId,
   triageSpecialties,
+  triageSpecialtyReasons,
+  catalogSpecialties,
+  clinics,
+  modalities,
   selectedSpecialty,
   setSelectedSpecialty,
+  modality,
+  setModality,
+  period,
+  setPeriod,
+  sortBy,
+  setSortBy,
+  pagination,
   onSearch,
+  onCriteriaChange,
+  onPageChange,
+  onClearFilters,
   matchBusy,
   matchError,
   matchMessage,
@@ -38,6 +51,7 @@ export default function MatchmakingPanel({
   const [favoriteNotice, setFavoriteNotice] = useState("");
   const [favoriteSettingsReady, setFavoriteSettingsReady] = useState(false);
   const [favoritesReload, setFavoritesReload] = useState(0);
+  const [comparisonIds, setComparisonIds] = useState([]);
   const favoriteRequestRef = useRef(false);
 
   useEffect(() => {
@@ -47,9 +61,10 @@ export default function MatchmakingPanel({
         if (!Array.isArray(records)) {
           throw new Error("A API retornou configurações de usuário inválidas.");
         }
-        const record = records.find(
-          (item) => item.chave === "callmed.matchmaking.favoritos",
-        ) || null;
+        const record =
+          records.find(
+            (item) => item.chave === "callmed.matchmaking.favoritos",
+          ) || null;
         if (active) {
           setFavoriteSetting(record);
           setFavorites(
@@ -91,7 +106,9 @@ export default function MatchmakingPanel({
       setFavoriteSetting(updated);
       setFavorites(nextFavorites);
       setFavoriteNotice(
-        isSaved ? "Profissional removido dos favoritos." : "Profissional salvo nos favoritos.",
+        isSaved
+          ? "Profissional removido dos favoritos."
+          : "Profissional salvo nos favoritos.",
       );
     } catch (error) {
       setFavoriteError(error.message);
@@ -109,96 +126,425 @@ export default function MatchmakingPanel({
         : "";
   }
 
-  return (
-    <section className="panel search-panel">
-      <div className="section-heading">
-        <div>
-          <p className="eyebrow">MATCHMAKING</p>
-          <h2>Encontre o profissional certo</h2>
-          <p>
-            As sugestões usam especialidades cadastradas. Os horários vêm da
-            grade CallMed e devem ser confirmados com a clínica.
-          </p>
-        </div>
-        <span className="heading-icon" aria-hidden="true">
-          ⌕
-        </span>
-      </div>
+  function toggleComparison(doctor) {
+    const id = String(doctor.id);
+    setComparisonIds((current) => {
+      if (current.includes(id)) return current.filter((item) => item !== id);
+      return current.length < 3 ? [...current, id] : current;
+    });
+  }
 
-      <form className="match-form" onSubmit={onSearch}>
-        <label>
-          O que você está procurando?
-          <input
-            onChange={(event) => setNeed(event.target.value)}
-            placeholder="Ex.: consulta de rotina, dor no joelho"
-            required
-            readOnly={Boolean(triageId)}
-            value={need}
-          />
-        </label>
-        <label>
-          Sintomas ou detalhes <span className="optional">(opcional)</span>
-          <input
-            onChange={(event) => setSymptoms(event.target.value)}
-            placeholder="Separe por vírgula"
-            readOnly={Boolean(triageId)}
-            value={symptoms}
-          />
-        </label>
-        {triageId && triageSpecialties.length > 0 && (
+  const triageMode = Boolean(triageId);
+  const hasManualFilter = Boolean(
+    manualFilters.doctor.trim() ||
+      manualFilters.clinicId ||
+      manualFilters.location.trim() ||
+      selectedSpecialty ||
+      modality ||
+      period,
+  );
+  const selectedReason = triageSpecialtyReasons.find(
+    (item) => item.especialidade === selectedSpecialty,
+  )?.justificativa;
+  const selectedSpecialtyLabel = triageMode
+    ? selectedSpecialty
+    : catalogSpecialties.find(
+        (item) => String(item.id ?? item.nome) === selectedSpecialty,
+      )?.nome || selectedSpecialty;
+  const bestRecommendations = recommendations.filter(
+    (doctor) => doctor.secao_recomendacao === "melhor_compatibilidade",
+  );
+  const otherRecommendations = recommendations.filter(
+    (doctor) => doctor.secao_recomendacao !== "melhor_compatibilidade",
+  );
+  const comparedProfessionals = recommendations.filter((doctor) =>
+    comparisonIds.includes(String(doctor.id)),
+  );
+
+  function updateManualFilter(field, value) {
+    setManualFilters((current) => ({ ...current, [field]: value }));
+    onCriteriaChange();
+  }
+
+  function updateSpecialty(value) {
+    setSelectedSpecialty(value);
+    onCriteriaChange();
+  }
+
+  function renderDoctorCard(doctor) {
+    const clinicsForDoctor = Array.isArray(doctor.clinicas)
+      ? doctor.clinicas.map((item) => item.nome).filter(Boolean)
+      : [];
+    const clinic = [...new Set([
+      ...clinicsForDoctor,
+      profileText(doctor.clinicaNome || doctor.clinica),
+    ].filter(Boolean))].join(" · ");
+    const location = profileText(
+      doctor.localizacao || doctor.endereco || doctor.cidade,
+    );
+    const photo = doctor.fotoUrl || doctor.foto || doctor.avatar;
+    const training = profileText(doctor.formacao);
+    const experience = profileText(doctor.experiencia);
+    const description = profileText(doctor.descricao || doctor.biografia);
+    const doctorAvailability = availability[doctor.id];
+    const availableSlots = (doctorAvailability?.horarios || []).filter(
+      (slot) => slot.disponivel,
+    );
+    const slotKey = (slot) => `${slot.hora}|${slot.clinicaId || ""}`;
+    const selectedKey = availableSlots.some(
+      (slot) => slotKey(slot) === selectedHours[doctor.id],
+    )
+      ? selectedHours[doctor.id]
+      : slotKey(availableSlots[0] || { hora: "" });
+    const selectedSlot = availableSlots.find(
+      (slot) => slotKey(slot) === selectedKey,
+    );
+    const bookingMessage = booking[doctor.id];
+    const isBooking = bookingMessage === "Agendando...";
+    const isFavorite = favorites.includes(String(doctor.id));
+    const isFavoriteBusy = favoriteBusyId === String(doctor.id);
+    const isCompared = comparisonIds.includes(String(doctor.id));
+    const compatibility = doctor.compatibilidade;
+
+    return (
+      <article className="doctor-card" key={doctor.id}>
+        <div className="doctor-card-top">
+          <div className="doctor-avatar" aria-hidden="true">
+            <span>{doctor.nome?.trim()?.[0]?.toUpperCase() || "M"}</span>
+            {photo && (
+              <img
+                alt={`Foto cadastrada de ${doctor.nome}`}
+                onError={(event) => event.currentTarget.remove()}
+                src={photo}
+              />
+            )}
+          </div>
+          <span className="match-badge">
+            {compatibility?.dados_suficientes
+              ? `${compatibility.pontuacao}% de correspondência`
+              : "Correspondência não calculada"}
+          </span>
+        </div>
+        <h3>{doctor.nome}</h3>
+        <p className="doctor-specialty">{doctor.especialidade}</p>
+        {doctor.crm && <p className="doctor-crm">CRM {doctor.crm}</p>}
+        <p className="doctor-match-reason">{doctor.justificativa}</p>
+        {clinic && <p className="doctor-profile-line">{clinic}</p>}
+        {location && <p className="doctor-profile-line">{location}</p>}
+        {doctor.modalidade && (
+          <p className="doctor-profile-line">
+            Modalidade cadastrada: {profileText(doctor.modalidade)}
+          </p>
+        )}
+        {compatibility?.criterios?.length > 0 && (
+          <details className="doctor-profile-details">
+            <summary>Por que este profissional apareceu</summary>
+            <ul>
+              {compatibility.criterios.map((criterion) => (
+                <li key={criterion}>{criterion}</li>
+              ))}
+            </ul>
+            {compatibility.criterios_nao_verificados?.length > 0 && (
+              <p>
+                Não foi possível verificar:{" "}
+                {compatibility.criterios_nao_verificados.join(", ")}.
+              </p>
+            )}
+            <p>{compatibility.nota}</p>
+          </details>
+        )}
+        {(description || training || experience) && (
+          <details className="doctor-profile-details">
+            <summary>Ver perfil cadastrado</summary>
+            {description && <p>{description}</p>}
+            {training && (
+              <p><strong>Formação:</strong> {training}</p>
+            )}
+            {experience && (
+              <p><strong>Experiência:</strong> {experience}</p>
+            )}
+          </details>
+        )}
+        <div className="match-card-actions">
+          <Button
+            aria-pressed={isFavorite}
+            className="favorite-toggle"
+            disabled={!favoriteSettingsReady || Boolean(favoriteBusyId)}
+            onClick={() => toggleFavorite(doctor)}
+            type="button"
+            variant="quiet-light"
+          >
+            {isFavoriteBusy
+              ? "Salvando..."
+              : isFavorite
+                ? "★ Salvo"
+                : "☆ Favoritar"}
+          </Button>
+          <Button
+            aria-pressed={isCompared}
+            disabled={!isCompared && comparisonIds.length >= 3}
+            onClick={() => toggleComparison(doctor)}
+            type="button"
+            variant="quiet-light"
+          >
+            {isCompared ? "Remover da comparação" : "Comparar"}
+          </Button>
+        </div>
+        <div className="booking-controls">
           <label>
-            Especialidade da pré-triagem
+            Horário
             <select
-              onChange={(event) => setSelectedSpecialty(event.target.value)}
-              value={selectedSpecialty}
+              disabled={availabilityLoading || availableSlots.length === 0}
+              onChange={(event) =>
+                setSelectedHours((current) => ({
+                  ...current,
+                  [doctor.id]: event.target.value,
+                }))
+              }
+              value={selectedKey}
             >
-              <option value="">Todas as opções sugeridas</option>
-              {triageSpecialties.map((specialty) => (
-                <option key={specialty} value={specialty}>
-                  {specialty}
+              {availableSlots.map((slot) => (
+                <option key={slotKey(slot)} value={slotKey(slot)}>
+                  {slot.hora}
+                  {slot.clinicaNome ? ` · ${slot.clinicaNome}` : ""}
                 </option>
               ))}
             </select>
           </label>
+          <Button
+            disabled={isBooking || availabilityLoading || !selectedSlot}
+            onClick={() => onBook(doctor, selectedSlot)}
+            type="button"
+          >
+            {isBooking ? "Enviando solicitação..." : "Solicitar consulta"}
+          </Button>
+        </div>
+        {doctorAvailability?.error ? (
+          <Feedback kind="error" role="status">
+            {doctorAvailability.error}
+          </Feedback>
+        ) : availabilityLoading ? (
+          <p aria-live="polite">Consultando horários...</p>
+        ) : availableSlots.length === 0 ? (
+          <p>
+            {doctorAvailability?.estado === "agenda_nao_cadastrada"
+              ? "Este profissional ainda não tem uma agenda real cadastrada."
+              : "Não há horários disponíveis cadastrados para esta data."}
+          </p>
+        ) : (
+          <p>
+            Horários consultados na agenda cadastrada para {appointmentDate}.
+          </p>
         )}
-        <Button disabled={matchBusy} type="submit">
-          {matchBusy ? "Buscando..." : "Buscar profissionais"}
-          <span aria-hidden="true">→</span>
+        {bookingMessage && !isBooking && (
+          <Feedback className="compact" kind="error" role="status">
+            {bookingMessage}
+          </Feedback>
+        )}
+      </article>
+    );
+  }
+
+  return (
+    <section className="panel search-panel">
+      <div className="section-heading">
+        <div>
+          <p className="eyebrow">MATCHMAKING INTELIGENTE</p>
+          <h2>
+            {triageMode
+              ? "Profissionais da sua pré-triagem"
+              : "Busca tradicional"}
+          </h2>
+          <p>
+            {triageMode
+              ? "Escolha uma especialidade relacionada ao relato confirmado."
+              : "Pesquise diretamente por profissional, especialidade, clínica, localização ou modalidade."}
+          </p>
+        </div>
+        <span className="heading-icon" aria-hidden="true">⌕</span>
+      </div>
+
+      <form className="match-form" onSubmit={onSearch}>
+        {triageMode ? (
+          <label>
+            Especialidade relacionada
+            <select
+              onChange={(event) => updateSpecialty(event.target.value)}
+              required
+              value={selectedSpecialty}
+            >
+              <option value="">Escolha uma especialidade</option>
+              {triageSpecialties.map((specialty) => (
+                <option key={specialty} value={specialty}>{specialty}</option>
+              ))}
+            </select>
+          </label>
+        ) : (
+          <>
+            <label>
+              Médico ou profissional <span className="optional">(opcional)</span>
+              <input
+                onChange={(event) => updateManualFilter("doctor", event.target.value)}
+                placeholder="Nome cadastrado"
+                value={manualFilters.doctor}
+              />
+            </label>
+            <label>
+              Especialidade <span className="optional">(opcional)</span>
+              <select
+                onChange={(event) => updateSpecialty(event.target.value)}
+                value={selectedSpecialty}
+              >
+                <option value="">Todas as especialidades</option>
+                {catalogSpecialties.map((specialty) => (
+                  <option
+                    key={specialty.id || specialty.nome}
+                    value={String(specialty.id ?? specialty.nome)}
+                  >
+                    {specialty.nome}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Clínica <span className="optional">(opcional)</span>
+              <select
+                onChange={(event) => updateManualFilter("clinicId", event.target.value)}
+                value={manualFilters.clinicId}
+              >
+                <option value="">Todas as clínicas ativas</option>
+                {clinics.map((clinic) => (
+                  <option key={clinic.id} value={String(clinic.id)}>
+                    {clinic.nome || clinic.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Localização <span className="optional">(opcional)</span>
+              <input
+                onChange={(event) => updateManualFilter("location", event.target.value)}
+                placeholder="Cidade ou região"
+                value={manualFilters.location}
+              />
+            </label>
+            <label>
+              Modalidade <span className="optional">(opcional)</span>
+              <select
+                onChange={(event) => {
+                  setModality(event.target.value);
+                  onCriteriaChange();
+                }}
+                value={modality}
+              >
+                <option value="">Todas as modalidades</option>
+                {modalities.map((item) => (
+                  <option key={item} value={item}>{item}</option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Período <span className="optional">(opcional)</span>
+              <select
+                onChange={(event) => {
+                  setPeriod(event.target.value);
+                  onCriteriaChange();
+                }}
+                value={period}
+              >
+                <option value="">Qualquer período</option>
+                <option value="manha">Manhã</option>
+                <option value="tarde">Tarde</option>
+                <option value="noite">Noite</option>
+              </select>
+            </label>
+            <label>
+              Ordenar por
+              <select
+                onChange={(event) => {
+                  setSortBy(event.target.value);
+                  onCriteriaChange();
+                }}
+                value={sortBy}
+              >
+                <option value="relevance">Compatibilidade</option>
+                <option value="nome">Nome</option>
+              </select>
+            </label>
+          </>
+        )}
+        {triageMode && selectedReason && (
+          <p className="doctor-match-reason">{selectedReason}</p>
+        )}
+        {triageMode && need && (
+          <p className="doctor-profile-line">
+            Relato confirmado na pré-triagem: {need}
+          </p>
+        )}
+        <Button
+          disabled={
+            matchBusy ||
+            (triageMode &&
+              (!selectedSpecialty || triageSpecialties.length === 0)) ||
+            (!triageMode && !hasManualFilter)
+          }
+          type="submit"
+        >
+          {matchBusy
+            ? "Buscando..."
+            : triageMode
+              ? "Buscar nesta especialidade"
+              : "Encontrar profissionais"}
         </Button>
+        {!triageMode && (
+          <Button
+            disabled={
+              matchBusy ||
+              (!hasManualFilter && sortBy === "relevance")
+            }
+            onClick={onClearFilters}
+            type="button"
+            variant="quiet-light"
+          >
+            Limpar filtros
+          </Button>
+        )}
       </form>
 
       <Feedback kind="error">{matchError}</Feedback>
       <Feedback>{matchMessage}</Feedback>
       <Feedback kind="error">{favoriteError}</Feedback>
       <Feedback>{favoriteNotice}</Feedback>
-      {favoriteError && !favoriteSettingsReady && (
-        <Button
-          onClick={() => setFavoritesReload((current) => current + 1)}
-          type="button"
-          variant="quiet-light"
-        >
-          Tentar carregar favoritos
-        </Button>
-      )}
       {!matchBusy && matchMessage && recommendations.length === 0 && (
         <div className="match-empty-state" role="status">
-          <h3>Nenhum profissional elegível encontrado</h3>
+          <h3>
+            {triageMode
+              ? "Nenhum profissional encontrado"
+              : "Nenhum resultado encontrado"}
+          </h3>
           <p>
-            O cadastro atual não retornou profissionais ativos para esta
-            especialidade e disponibilidade. Tente outra data ou uma das
-            especialidades sugeridas.
+            Ajuste uma preferência ou utilize outra especialidade. Nenhum
+            profissional incompatível foi incluído apenas para preencher a lista.
           </p>
         </div>
       )}
       <p className="medical-note">
-        As sugestões são informativas e não substituem avaliação, diagnóstico ou
-        orientação de um profissional de saúde.
+        As sugestões são informativas e não substituem avaliação, diagnóstico
+        ou orientação profissional.
       </p>
 
       {recommendations.length > 0 && (
         <div className="recommendation-list">
           <div className="results-heading">
-            <h3>Profissionais recomendados</h3>
+            <h3>
+              {triageMode
+                ? `Profissionais cadastrados em ${selectedSpecialtyLabel}`
+                : "Resultados da busca"}
+            </h3>
+            <span className="results-count">
+              {pagination.total}{" "}
+              {pagination.total === 1 ? "profissional" : "profissionais"}
+            </span>
             <label className="date-picker">
               Data para consulta
               <input
@@ -211,149 +557,77 @@ export default function MatchmakingPanel({
             </label>
           </div>
 
-          <div className="doctor-grid">
-            {recommendations.map((doctor) => {
-              const clinic = profileText(
-                doctor.clinicaNome || doctor.clinica,
-              );
-              const location = profileText(
-                doctor.localizacao || doctor.endereco || doctor.cidade,
-              );
-              const photo = doctor.fotoUrl || doctor.foto || doctor.avatar;
-              const bio = profileText(doctor.descricao || doctor.biografia);
-              const training = profileText(doctor.formacao);
-              const experience = profileText(doctor.experiencia);
-              const doctorAvailability = availability[doctor.id];
-              const availableHours = (doctorAvailability?.horarios || [])
-                .filter((slot) => slot.disponivel)
-                .map((slot) => slot.hora);
-              const selectedHour = availableHours.includes(
-                selectedHours[doctor.id],
-              )
-                ? selectedHours[doctor.id]
-                : availableHours[0] || "";
-              const bookingMessage = booking[doctor.id];
-              const isBooking = bookingMessage === "Agendando...";
-              const isFavorite = favorites.includes(String(doctor.id));
-              const isFavoriteBusy = favoriteBusyId === String(doctor.id);
+          {comparedProfessionals.length > 0 && (
+            <section className="professional-comparison" aria-label="Comparação de profissionais">
+              <h4>Comparar profissionais</h4>
+              <div className="comparison-grid">
+                {comparedProfessionals.map((doctor) => (
+                  <article key={doctor.id}>
+                    <h5>{doctor.nome}</h5>
+                    <p><strong>Especialidades:</strong> {doctor.especialidades.join(" · ")}</p>
+                    <p><strong>Clínicas:</strong> {doctor.clinicas.map((item) => item.nome).join(" · ") || "Não informada"}</p>
+                    <p><strong>Localização:</strong> {profileText(doctor.localizacao || doctor.cidade || doctor.endereco) || "Não informada"}</p>
+                    <p><strong>Modalidade:</strong> {profileText(doctor.modalidade) || "Não informada"}</p>
+                    <p><strong>Formação:</strong> {profileText(doctor.formacao) || "Não informada"}</p>
+                  </article>
+                ))}
+              </div>
+              <Button
+                onClick={() => setComparisonIds([])}
+                type="button"
+                variant="quiet-light"
+              >
+                Limpar comparação
+              </Button>
+            </section>
+          )}
 
-              return (
-                <article className="doctor-card" key={doctor.id}>
-                  <div className="doctor-card-top">
-                    <div className="doctor-avatar" aria-hidden="true">
-                      <span>{doctor.nome?.trim()?.[0]?.toUpperCase() || "M"}</span>
-                      {photo && (
-                        <img
-                          alt={`Foto cadastrada de ${doctor.nome}`}
-                          onError={(event) => event.currentTarget.remove()}
-                          src={photo}
-                        />
-                      )}
-                    </div>
-                    <span className="match-badge">
-                      Especialidade relacionada
-                    </span>
-                  </div>
-                  <h3>{doctor.nome}</h3>
-                  <p className="doctor-specialty">{doctor.especialidade}</p>
-                  {doctor.crm && (
-                    <p className="doctor-crm">CRM {doctor.crm}</p>
-                  )}
-                  <p className="doctor-match-reason">
-                    Correspondência com a especialidade selecionada: {doctor.especialidade}.
-                  </p>
-                  {clinic && <p className="doctor-profile-line">{clinic}</p>}
-                  {location && <p className="doctor-profile-line">{location}</p>}
-                  {doctor.modalidade && (
-                    <p className="doctor-profile-line">
-                      Modalidade cadastrada: {profileText(doctor.modalidade)}
-                    </p>
-                  )}
-                  {(bio || training || experience) && (
-                    <details className="doctor-profile-details">
-                      <summary>Ver perfil cadastrado</summary>
-                      {bio && <p>{bio}</p>}
-                      {training && <p><strong>Formação:</strong> {training}</p>}
-                      {experience && <p><strong>Experiência:</strong> {experience}</p>}
-                    </details>
-                  )}
-                  <Button
-                    aria-pressed={isFavorite}
-                    className="favorite-toggle"
-                    disabled={!favoriteSettingsReady || Boolean(favoriteBusyId)}
-                    onClick={() => toggleFavorite(doctor)}
-                    type="button"
-                    variant="quiet-light"
-                  >
-                    {isFavoriteBusy
-                      ? "Salvando..."
-                      : isFavorite
-                        ? "★ Salvo"
-                        : "☆ Favoritar"}
-                  </Button>
-                  <div className="booking-controls">
-                    <label>
-                      Horário
-                      <select
-                        disabled={
-                          availabilityLoading || availableHours.length === 0
-                        }
-                        onChange={(event) =>
-                          setSelectedHours((current) => ({
-                            ...current,
-                            [doctor.id]: event.target.value,
-                          }))
-                        }
-                        value={selectedHour}
-                      >
-                        {availableHours.map((hour) => (
-                          <option key={hour} value={hour}>
-                            {hour}
-                          </option>
-                        ))}
-                      </select>
-                    </label>
-                    <Button
-                      disabled={
-                        isBooking ||
-                        availabilityLoading ||
-                        !selectedHour
-                      }
-                      onClick={() => onBook(doctor, selectedHour)}
-                      type="button"
-                    >
-                      {isBooking ? "Enviando..." : "Solicitar horário"}
-                    </Button>
-                  </div>
-                  {doctorAvailability?.error ? (
-                    <Feedback kind="error" role="status">
-                      {doctorAvailability.error}
-                    </Feedback>
-                  ) : availabilityLoading ? (
-                    <p aria-live="polite">Consultando horários...</p>
-                  ) : availableHours.length === 0 ? (
-                    <p>
-                      Nenhum horário livre foi retornado para esta data.
-                    </p>
-                  ) : (
-                    <p>
-                      Horários livres na grade padrão CallMed; confirme com a
-                      clínica.
-                    </p>
-                  )}
-                  {bookingMessage && !isBooking && (
-                    <Feedback
-                      className="compact"
-                      kind="error"
-                      role="status"
-                    >
-                      {bookingMessage}
-                    </Feedback>
-                  )}
-                </article>
-              );
-            })}
-          </div>
+          {bestRecommendations.length > 0 && (
+            <section className="recommendation-section">
+              <h4>Melhor compatibilidade com suas preferências</h4>
+              <div className="doctor-grid">
+                {bestRecommendations.map(renderDoctorCard)}
+              </div>
+            </section>
+          )}
+          {otherRecommendations.length > 0 && (
+            <section className="recommendation-section">
+              <h4>Outras opções compatíveis</h4>
+              <div className="doctor-grid">
+                {otherRecommendations.map(renderDoctorCard)}
+              </div>
+            </section>
+          )}
+
+          {pagination.total_paginas > 1 && (
+            <nav
+              aria-label="Paginação dos profissionais"
+              className="match-pagination"
+            >
+              <Button
+                disabled={matchBusy || pagination.pagina <= 1}
+                onClick={() => onPageChange(pagination.pagina - 1)}
+                type="button"
+                variant="quiet-light"
+              >
+                Anterior
+              </Button>
+              <span aria-live="polite">
+                Página {pagination.pagina} de {pagination.total_paginas}
+              </span>
+              <Button
+                disabled={
+                  matchBusy ||
+                  pagination.pagina >= pagination.total_paginas
+                }
+                onClick={() => onPageChange(pagination.pagina + 1)}
+                type="button"
+                variant="quiet-light"
+              >
+                Próxima
+              </Button>
+            </nav>
+          )}
           <Feedback>{bookedMessage}</Feedback>
         </div>
       )}

@@ -3,21 +3,40 @@ import { apiRequest } from "../api.js";
 export async function findProfessionals({
   patientId,
   need,
-  symptoms,
   triageId,
   specialty,
+  mode,
+  doctorName,
+  clinic,
+  clinicId,
+  location,
+  modality,
+  period,
+  date,
+  hour,
+  page = 1,
+  pageSize = 10,
+  sortBy = "relevance",
 }) {
-  const payload = {
-    necessidade: need,
-    sintomas: symptoms,
-  };
+  const payload = { modo: mode };
+  if (need) payload.texto = need;
   if (triageId) {
     payload.triagemId = triageId;
   } else {
     payload.pacienteId = patientId;
-    payload.paciente_id = patientId;
   }
   if (specialty) payload.especialidade = specialty;
+  if (doctorName) payload.medico = doctorName;
+  if (clinic) payload.clinica = clinic;
+  if (clinicId) payload.clinicaId = clinicId;
+  if (location) payload.localizacao = location;
+  if (modality) payload.modalidade = modality;
+  if (period) payload.periodo = period;
+  if (date) payload.data = date;
+  if (hour) payload.hora = hour;
+  payload.pagina = page;
+  payload.porPagina = pageSize;
+  payload.ordenacao = sortBy;
 
   return apiRequest("/matchmaking", {
     method: "POST",

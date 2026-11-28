@@ -155,17 +155,42 @@ export function getAdminResourceConfig(resource, data) {
         { name: "email", label: "E-mail", type: "email" },
         { name: "telefone", label: "Telefone", type: "tel" },
         { name: "especialidade", label: "Especialidade", required: true },
+        {
+          name: "especialidades",
+          label: "Outras especialidades (JSON)",
+          type: "json",
+          help: "Informe nomes ou IDs que também existam no catálogo ativo.",
+        },
         { name: "crm", label: "CRM" },
+        {
+          name: "crmValidado",
+          label: "CRM validado",
+          type: "select",
+          defaultValue: "false",
+          options: [
+            { value: "false", label: "Não validado" },
+            { value: "true", label: "Validado" },
+          ],
+          help: "Marque somente após conferir o CRM em fonte oficial. A especialidade precisa ser validada separadamente.",
+        },
         { name: "clinicaNome", label: "Clínica" },
+        {
+          name: "agenda",
+          label: "Agenda real (JSON)",
+          type: "json",
+          help: "Use duracaoConsultaMinutos, horariosSemana e bloqueios. Sem agenda válida, o sistema não oferece horários.",
+        },
         {
           name: "status",
           label: "Status",
           type: "select",
           defaultValue: "ativo",
           options: [
+            { value: "pendente_validacao", label: "Pendente de validação" },
             { value: "ativo", label: "Ativo" },
             { value: "inativo", label: "Inativo" },
           ],
+          help: "Ative somente após conferir CRM, RQE e especialidade em fonte oficial.",
         },
       ],
     };

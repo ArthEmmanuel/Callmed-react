@@ -20,6 +20,10 @@ export function getSpecialties() {
   return getList("/especialidades", "especialidades");
 }
 
+export function getPublicSpecialties() {
+  return getList("/catalogo/especialidades", "especialidades");
+}
+
 export function updateProfile(userId, payload) {
   return apiRequest(`/perfil/${encodeURIComponent(userId)}`, {
     method: "PUT",

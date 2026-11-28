@@ -1,12 +1,15 @@
 import { apiRequest } from "../api.js";
+import { createRequestId } from "../utils/requestId.js";
 
 export async function getAppointments() {
   const records = await apiRequest("/agendamentos");
   return Array.isArray(records) ? records : [];
 }
 
-export async function getDoctorAvailability(doctorId, date) {
+export async function getDoctorAvailability(doctorId, date, { clinicId, hour } = {}) {
   const query = new URLSearchParams({ data: date });
+  if (clinicId) query.set("clinicaId", clinicId);
+  if (hour) query.set("hora", hour);
   const availability = await apiRequest(
     `/medicos/${encodeURIComponent(doctorId)}/disponibilidade?${query}`,
   );
@@ -21,20 +24,18 @@ export async function createAppointment({
   doctorId,
   date,
   hour,
+  clinicId,
   triageId,
+  clientRequestId,
 }) {
-  const availability = await getDoctorAvailability(doctorId, date);
-  const slot = availability?.horarios?.find((item) => item.hora === hour);
-  if (!slot?.disponivel) {
-    throw new Error("Esse horário acabou de ficar indisponível. Escolha outro.");
-  }
-
   const payload = {
     pacienteId: patientId,
     medicoId: doctorId,
     data: date,
     hora: hour,
+    clientRequestId: clientRequestId || createRequestId(),
   };
+  if (clinicId) payload.clinicaId = clinicId;
   if (triageId) payload.triagemId = triageId;
 
   return apiRequest("/agendamentos", {

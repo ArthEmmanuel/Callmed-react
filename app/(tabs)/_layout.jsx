@@ -1,11 +1,15 @@
 import { Redirect, Tabs } from "expo-router";
 import { useSession } from "../../src/mobile/SessionContext";
 import { theme } from "../../src/mobile/theme";
+import { userRole } from "../../src/utils/user.js";
 
 export default function TabLayout() {
   const { loading, user } = useSession();
   if (loading) return null;
   if (!user) return <Redirect href="/login" />;
+  const role = userRole(user);
+  if (role === "admin") return <Redirect href="/admin" />;
+  if (role !== "paciente" && role !== "medico") return <Redirect href="/login" />;
 
   return (
     <Tabs

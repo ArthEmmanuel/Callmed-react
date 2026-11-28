@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { StyleSheet, Text } from "react-native";
 import { apiRequest } from "../../src/mobile/api";
 import { ActionButton, Card, Field, Heading, Notice, Page } from "../../src/mobile/components";
 import { useSession } from "../../src/mobile/SessionContext";
 import { theme } from "../../src/mobile/theme";
+import { roleLabel, userRole } from "../../src/utils/user.js";
 
 export default function ProfileScreen() {
   const { user, logout } = useSession();
@@ -13,6 +14,42 @@ export default function ProfileScreen() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [notifications, setNotifications] = useState([]);
+  const [notificationCount, setNotificationCount] = useState(0);
+  const [notificationError, setNotificationError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    Promise.all([
+      apiRequest("/notificacoes"),
+      apiRequest("/notificacoes/nao-lidas"),
+    ])
+      .then(([records, count]) => {
+        if (!active) return;
+        setNotifications(Array.isArray(records) ? records : []);
+        setNotificationCount(Number(count?.nao_lidas || 0));
+      })
+      .catch((error) => {
+        if (active) setNotificationError(error.message);
+      });
+    return () => {
+      active = false;
+    };
+  }, [user?.id]);
+
+  async function markAllNotifications() {
+    setNotificationError("");
+    try {
+      await apiRequest("/notificacoes", { method: "PUT" });
+      setNotifications((current) =>
+        current.map((item) => ({ ...item, lida: true })),
+      );
+      setNotificationCount(0);
+      setNotice("Todas as notificações foram marcadas como lidas.");
+    } catch (error) {
+      setNotificationError(error.message);
+    }
+  }
 
   async function saveProfile() {
     setError("");
@@ -48,11 +85,32 @@ export default function ProfileScreen() {
       <Notice error>{error}</Notice>
       <Notice>{notice}</Notice>
       <Card>
+        <Text style={styles.role}>Notificações não lidas: {notificationCount}</Text>
+        {notificationError ? <Notice error>{notificationError}</Notice> : null}
+        {notifications.length === 0 ? (
+          <Text style={styles.role}>Você não possui notificações no momento.</Text>
+        ) : (
+          notifications.slice(0, 10).map((item) => (
+            <View key={item.id} style={styles.notificationRow}>
+              <Text style={styles.notificationTitle}>{item.titulo}</Text>
+              <Text style={styles.role}>{item.mensagem}</Text>
+            </View>
+          ))
+        )}
+        {notificationCount > 0 ? (
+          <ActionButton
+            label="Marcar todas como lidas"
+            onPress={markAllNotifications}
+            secondary
+          />
+        ) : null}
+      </Card>
+      <Card>
         <Field autoCapitalize="words" label="Nome" onChangeText={setName} value={name} />
         <Field keyboardType="email-address" label="E-mail" onChangeText={setEmail} value={email} />
         <Field keyboardType="phone-pad" label="Telefone" onChangeText={setPhone} value={phone} />
         <Text style={styles.role}>
-          Perfil: {user?.tipo === "paciente" ? "Paciente" : user?.tipoClinica === "admin" ? "Administrador" : "Profissional de saúde"}
+          Perfil: {roleLabel(userRole(user))}
         </Text>
         <ActionButton label="Salvar alterações" loading={busy} onPress={saveProfile} />
       </Card>
@@ -63,4 +121,6 @@ export default function ProfileScreen() {
 
 const styles = StyleSheet.create({
   role: { color: theme.colors.secondary, fontSize: 15 },
+  notificationRow: { gap: 4, borderBottomWidth: 1, borderBottomColor: theme.colors.border, paddingVertical: 10 },
+  notificationTitle: { color: theme.colors.text, fontSize: 15, fontWeight: "700" },
 });

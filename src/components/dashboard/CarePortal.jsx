@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   createAppointment,
   getAppointments,
@@ -11,6 +11,7 @@ import AppointmentsPanel from "./AppointmentsPanel.jsx";
 import HomeOverview from "./HomeOverview.jsx";
 import MatchmakingPanel from "./MatchmakingPanel.jsx";
 import ProfilePanel from "./ProfilePanel.jsx";
+import AccessibilityPanel from "../accessibility/AccessibilityPanel.jsx";
 import ProfessionalsPanel from "./ProfessionalsPanel.jsx";
 import TriagePanel from "./TriagePanel.jsx";
 import TopBar from "./TopBar.jsx";
@@ -18,6 +19,7 @@ import SectionNavigation from "../ui/SectionNavigation.jsx";
 import Feedback from "../ui/Feedback.jsx";
 import useSectionHistory from "../../hooks/useSectionHistory.js";
 import { getInitialSection } from "../../utils/browserHistory.js";
+import { appointmentRequestKey, createRequestId } from "../../utils/requestId.js";
 
 const PATIENT_SECTIONS = [
   { id: "home", label: "Início", icon: "⌂" },
@@ -26,6 +28,7 @@ const PATIENT_SECTIONS = [
   { id: "triage", label: "Pré-triagem", icon: "✦" },
   { id: "appointments", label: "Consultas", icon: "▦" },
   { id: "profile", label: "Meu perfil", icon: "◉" },
+  { id: "accessibility", label: "Acessibilidade", icon: "◎" },
 ];
 
 const PROFESSIONAL_SECTIONS = [
@@ -33,6 +36,7 @@ const PROFESSIONAL_SECTIONS = [
   { id: "professionals", label: "Diretório", icon: "✚" },
   { id: "appointments", label: "Consultas", icon: "▦" },
   { id: "profile", label: "Meu perfil", icon: "◉" },
+  { id: "accessibility", label: "Acessibilidade", icon: "◎" },
 ];
 
 const PATIENT_SECTION_IDS = PATIENT_SECTIONS.map((section) => section.id);
@@ -65,12 +69,25 @@ export default function CarePortal({ user, role, onLogout, onUserUpdate }) {
   const [directoryLoading, setDirectoryLoading] = useState(true);
   const [directoryReloadKey, setDirectoryReloadKey] = useState(0);
   const [need, setNeed] = useState("");
-  const [symptoms, setSymptoms] = useState("");
   const [triageContext, setTriageContext] = useState(null);
   const [selectedSpecialty, setSelectedSpecialty] = useState("");
+  const [manualFilters, setManualFilters] = useState({
+    doctor: "",
+    clinicId: "",
+    location: "",
+  });
   const [triageDraft, setTriageDraft] = useState("");
   const [profileDirty, setProfileDirty] = useState(false);
   const [recommendations, setRecommendations] = useState([]);
+  const [selectedModality, setSelectedModality] = useState("");
+  const [selectedPeriod, setSelectedPeriod] = useState("");
+  const [sortBy, setSortBy] = useState("relevance");
+  const [matchPagination, setMatchPagination] = useState({
+    pagina: 1,
+    por_pagina: 10,
+    total: 0,
+    total_paginas: 0,
+  });
   const [availability, setAvailability] = useState({});
   const [availabilityLoading, setAvailabilityLoading] = useState(false);
   const [matchMessage, setMatchMessage] = useState("");
@@ -81,6 +98,9 @@ export default function CarePortal({ user, role, onLogout, onUserUpdate }) {
   const [appointmentDate, setAppointmentDate] = useState(getTomorrowDate);
   const [profile, setProfile] = useState(user);
   const [appointmentsLoading, setAppointmentsLoading] = useState(true);
+  const appointmentRequestIdsRef = useRef(new Map());
+  const matchRequestIdRef = useRef(0);
+  const matchRequestBusyRef = useRef(false);
 
   const canLeaveSection = useCallback(
     (nextSection) =>
@@ -107,25 +127,54 @@ export default function CarePortal({ user, role, onLogout, onUserUpdate }) {
   }, [activeSection]);
 
   const visibleSpecialties = useMemo(() => {
-    const records = new Map(
-      specialties
-        .filter((item) => item?.nome)
-        .map((item) => [item.nome.toLocaleLowerCase("pt-BR"), item]),
-    );
-    for (const doctor of doctors) {
-      if (!doctor.especialidade) continue;
-      const key = doctor.especialidade.toLocaleLowerCase("pt-BR");
-      if (!records.has(key)) {
-        records.set(key, {
-          id: `doctor-specialty-${key}`,
-          nome: doctor.especialidade,
-        });
-      }
-    }
-    return [...records.values()].sort((left, right) =>
+    const records = specialties
+      .filter((item) => String(item?.status || "ativo").toLowerCase() === "ativo")
+      .map((item) => ({
+        ...item,
+        nome: item?.nome || item?.name || item?.especialidade || "",
+      }))
+      .filter((item) => item.nome);
+    return [...new Map(records.map((item) => [
+      item.nome.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(),
+      item,
+    ])).values()].sort((left, right) =>
       left.nome.localeCompare(right.nome, "pt-BR"),
     );
-  }, [doctors, specialties]);
+  }, [specialties]);
+  const activeClinics = useMemo(
+    () =>
+      clinics
+        .filter(
+          (clinic) =>
+            clinic?.id != null &&
+            (clinic.nome || clinic.name) &&
+            String(clinic.status || "ativo").toLocaleLowerCase("pt-BR") === "ativo",
+        )
+        .sort((left, right) =>
+          (left.nome || left.name).localeCompare(
+            right.nome || right.name,
+            "pt-BR",
+          ),
+        ),
+    [clinics],
+  );
+  const availableModalities = useMemo(() => {
+    const values = doctors
+      .filter(
+        (doctor) =>
+          String(doctor.status || "ativo").toLocaleLowerCase("pt-BR") === "ativo",
+      )
+      .flatMap((doctor) =>
+        Array.isArray(doctor.modalidade)
+          ? doctor.modalidade
+          : [doctor.modalidade],
+      )
+      .filter((value) => typeof value === "string" && value.trim())
+      .map((value) => value.trim());
+    return [...new Map(
+      values.map((value) => [value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("pt-BR"), value]),
+    ).values()].sort((left, right) => left.localeCompare(right, "pt-BR"));
+  }, [doctors]);
 
   useEffect(() => {
     setProfile(user);
@@ -221,8 +270,30 @@ export default function CarePortal({ user, role, onLogout, onUserUpdate }) {
     };
   }, [appointmentDate, recommendations]);
 
-  async function handleMatch(event) {
-    event.preventDefault();
+  function handleMatchCriteriaChange() {
+    matchRequestIdRef.current += 1;
+    matchRequestBusyRef.current = false;
+    setMatchBusy(false);
+    setRecommendations([]);
+    setAvailability({});
+    setMatchPagination({
+      pagina: 1,
+      por_pagina: 10,
+      total: 0,
+      total_paginas: 0,
+    });
+    setMatchError("");
+    setMatchMessage("");
+    setBookedMessage("");
+  }
+
+  async function handleMatch(event, page = 1) {
+    event?.preventDefault();
+    if (matchRequestBusyRef.current) return;
+    matchRequestBusyRef.current = true;
+    const requestId = ++matchRequestIdRef.current;
+    setRecommendations([]);
+    setAvailability({});
     setMatchError("");
     setMatchMessage("");
     setBookedMessage("");
@@ -230,50 +301,79 @@ export default function CarePortal({ user, role, onLogout, onUserUpdate }) {
     try {
       const result = await findProfessionals({
         patientId: user.id,
-        need: need.trim(),
-        symptoms: symptoms
-          .split(",")
-          .map((item) => item.trim())
-          .filter(Boolean),
+        mode: triageContext ? "pre_triagem" : "busca_tradicional",
         triageId: triageContext?.id,
         specialty: selectedSpecialty || undefined,
+        doctorName: manualFilters.doctor.trim() || undefined,
+        clinicId: manualFilters.clinicId || undefined,
+        location: manualFilters.location.trim() || undefined,
+        modality: selectedModality || undefined,
+        period: selectedPeriod || undefined,
+        date: appointmentDate || undefined,
+        page,
+        pageSize: 10,
+        sortBy,
       });
+      if (requestId !== matchRequestIdRef.current) return;
       const matches = Array.isArray(result?.recomendacoes)
         ? result.recomendacoes
         : [];
       setRecommendations(matches);
-      if (matches.length > 0) {
+      setMatchPagination(
+        result?.paginacao || {
+          pagina: page,
+          por_pagina: 10,
+          total: matches.length,
+          total_paginas: matches.length ? 1 : 0,
+        },
+      );
+      if (triageContext) {
         setMatchMessage(
-          result?.triagem?.mensagem ||
-            "Sugestões encontradas. Confirme a disponibilidade antes de agendar.",
-        );
-      } else if (
-        !directoryLoading &&
-        !directoryErrors.doctors &&
-        doctors.length === 0
-      ) {
-        setMatchMessage("Ainda não há profissionais cadastrados no diretório.");
-      } else if (
-        triageContext &&
-        triageContext.especialidades_sugeridas?.sugeridas_preliminarmente
-          ?.length === 0
-      ) {
-        setMatchMessage(
-          "Não foi encontrada especialidade cadastrada relacionada. Você pode consultar o diretório ou buscar outra necessidade.",
+          matches.length > 0
+            ? result?.triagem?.mensagem || "Profissionais encontrados na especialidade selecionada."
+            : "Não encontramos profissionais ativos dessa especialidade no momento.",
         );
       } else {
         setMatchMessage(
-          "Nenhum profissional ativo foi encontrado para as especialidades selecionadas.",
+          matches.length > 0
+            ? result?.triagem?.mensagem || "Resultados encontrados para os filtros informados."
+            : "Não encontramos profissionais para esses filtros. Tente outro nome, especialidade, clínica ou local.",
         );
       }
     } catch (requestError) {
-      setMatchError(requestError.message);
+      if (requestId === matchRequestIdRef.current) {
+        setMatchError(requestError.message);
+      }
     } finally {
-      setMatchBusy(false);
+      if (requestId === matchRequestIdRef.current) {
+        matchRequestBusyRef.current = false;
+        setMatchBusy(false);
+      }
     }
   }
 
-  async function handleBooking(doctor, hour) {
+  function clearMatchFilters() {
+    setSelectedSpecialty("");
+    setSelectedModality(triage?.preferencias?.modalidade || "");
+    setSelectedPeriod("");
+    setSelectedPeriod("");
+    setSortBy("relevance");
+    setManualFilters({ doctor: "", clinicId: "", location: "" });
+    handleMatchCriteriaChange();
+  }
+
+  async function handleBooking(doctor, slot) {
+    const hour = slot?.hora;
+    if (!hour) return;
+    const requestKey = appointmentRequestKey(
+      triageContext?.pacienteId || user.id,
+      doctor.id,
+      appointmentDate,
+      slot,
+    );
+    const clientRequestId =
+      appointmentRequestIdsRef.current.get(requestKey) || createRequestId();
+    appointmentRequestIdsRef.current.set(requestKey, clientRequestId);
     setBooking((current) => ({ ...current, [doctor.id]: "Agendando..." }));
     setBookedMessage("");
     try {
@@ -282,36 +382,51 @@ export default function CarePortal({ user, role, onLogout, onUserUpdate }) {
         doctorId: doctor.id,
         date: appointmentDate,
         hour,
+        clinicId: slot.clinicaId,
         triageId: triageContext?.id,
+        clientRequestId,
       });
+      appointmentRequestIdsRef.current.delete(requestKey);
       setBooking((current) => ({ ...current, [doctor.id]: "" }));
       setBookedMessage(
-        `Consulta com ${doctor.nome} solicitada para ${formatDate(appointmentDate)} às ${hour}.`,
+        `Solicitação enviada para ${doctor.nome} em ${formatDate(appointmentDate)} às ${hour}. Aguarde a confirmação da clínica ou do profissional.`,
       );
-      setAppointments((current) => [...current, appointment]);
+      setAppointments((current) =>
+        current.some((item) => String(item.id) === String(appointment.id))
+          ? current
+          : [...current, appointment],
+      );
     } catch (requestError) {
       setBooking((current) => ({
         ...current,
         [doctor.id]: requestError.message,
       }));
+      getDoctorAvailability(doctor.id, appointmentDate)
+        .then((result) => setAvailability((current) => ({ ...current, [doctor.id]: result })))
+        .catch(() => {});
     }
   }
 
   function openMatchmaking(specialty = "", triage = null) {
+    matchRequestIdRef.current += 1;
+    matchRequestBusyRef.current = false;
+    setMatchBusy(false);
     setTriageContext(triage);
-    setSelectedSpecialty("");
+    setSelectedSpecialty(triage ? "" : specialty);
+    setSelectedModality("");
+    setSelectedPeriod(triage?.preferencias?.periodo || "");
+    setSortBy("relevance");
     setRecommendations([]);
+    setMatchPagination({
+      pagina: 1,
+      por_pagina: 10,
+      total: 0,
+      total_paginas: 0,
+    });
     setMatchMessage("");
     setMatchError("");
-    setNeed(
-      triage?.dados?.queixa_principal ||
-        (typeof specialty === "string" ? specialty : ""),
-    );
-    setSymptoms(
-      Array.isArray(triage?.dados?.sintomas_associados)
-        ? triage.dados.sintomas_associados.join(", ")
-        : "",
-    );
+    setNeed(triage?.dados?.queixa_principal || "");
+    setManualFilters({ doctor: "", clinicId: "", location: "" });
     if (triage?.preferencias?.data_desejada) {
       setAppointmentDate(triage.preferencias.data_desejada);
     }
@@ -376,20 +491,35 @@ export default function CarePortal({ user, role, onLogout, onUserUpdate }) {
           matchError={matchError}
           matchMessage={matchMessage}
           need={need}
+          manualFilters={manualFilters}
+          setManualFilters={setManualFilters}
+          clinics={activeClinics}
+          modalities={availableModalities}
+          modality={selectedModality}
+          setModality={setSelectedModality}
+          period={selectedPeriod}
+          setPeriod={setSelectedPeriod}
+          sortBy={sortBy}
+          setSortBy={setSortBy}
+          pagination={matchPagination}
+          onCriteriaChange={handleMatchCriteriaChange}
+          onPageChange={(page) => handleMatch(null, page)}
+          onClearFilters={clearMatchFilters}
           onBook={handleBooking}
           onSearch={handleMatch}
           recommendations={recommendations}
           selectedSpecialty={selectedSpecialty}
           setAppointmentDate={setAppointmentDate}
-          setNeed={setNeed}
           setSelectedSpecialty={setSelectedSpecialty}
-          setSymptoms={setSymptoms}
           triageId={triageContext?.id}
           triageSpecialties={
             triageContext?.especialidades_sugeridas
               ?.sugeridas_preliminarmente || []
           }
-          symptoms={symptoms}
+          triageSpecialtyReasons={
+            triageContext?.especialidades_sugeridas?.justificativas || []
+          }
+          catalogSpecialties={visibleSpecialties}
         />
       )}
       {activeSection === "triage" && role === "paciente" && (
@@ -416,6 +546,7 @@ export default function CarePortal({ user, role, onLogout, onUserUpdate }) {
           user={profile}
         />
       )}
+      {activeSection === "accessibility" && <AccessibilityPanel />}
 
       <footer className="page-footer">
         CallMed <span>·</span> Cuidado conectado, sempre perto.

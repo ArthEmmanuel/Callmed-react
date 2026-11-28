@@ -4,6 +4,7 @@ import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 import { ActionButton, Field, Heading, Notice, Page } from "../src/mobile/components";
 import { useSession } from "../src/mobile/SessionContext";
 import { theme } from "../src/mobile/theme";
+import { userRole } from "../src/utils/user.js";
 
 export default function LoginScreen() {
   const router = useRouter();
@@ -13,7 +14,9 @@ export default function LoginScreen() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
-  if (user) return <Redirect href="/(tabs)" />;
+  if (user) {
+    return <Redirect href={userRole(user) === "admin" ? "/admin" : "/(tabs)"} />;
+  }
 
   async function submit() {
     setError("");
@@ -23,8 +26,8 @@ export default function LoginScreen() {
     }
     setBusy(true);
     try {
-      await login(email, password);
-      router.replace("/(tabs)");
+      const authenticatedUser = await login(email, password);
+      router.replace(userRole(authenticatedUser) === "admin" ? "/admin" : "/(tabs)");
     } catch (requestError) {
       setError(requestError.message);
     } finally {
