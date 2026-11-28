@@ -9,6 +9,7 @@ import SectionNavigation from "../ui/SectionNavigation.jsx";
 import Feedback from "../ui/Feedback.jsx";
 import Button from "../ui/Button.jsx";
 import useSectionHistory from "../../hooks/useSectionHistory.js";
+import AgendaCalendar from "../dashboard/AgendaCalendar.jsx";
 import { getInitialSection } from "../../utils/browserHistory.js";
 
 const ADMIN_SECTIONS = [
@@ -18,6 +19,7 @@ const ADMIN_SECTIONS = [
   { id: "doctors", label: "Médicos", icon: "✚" },
   { id: "clinics", label: "Clínicas", icon: "⌂" },
   { id: "specialties", label: "Especialidades", icon: "✳" },
+  { id: "agenda", label: "Agenda", icon: "▦" },
   { id: "appointments", label: "Agendamentos", icon: "▦" },
   { id: "accessibility", label: "Acessibilidade", icon: "◎" },
 ];
@@ -110,6 +112,12 @@ export default function AdminDashboard({ user, onLogout }) {
         </section>
       ) : activeSection === "overview" ? (
         <AdminOverview data={normalizedData} onNavigate={navigateSection} />
+      ) : activeSection === "agenda" ? (
+        <AgendaCalendar
+          clinics={data.clinics}
+          doctors={data.doctors}
+          role="admin"
+        />
       ) : activeSection === "accessibility" ? (
         <AccessibilityPanel />
       ) : (
