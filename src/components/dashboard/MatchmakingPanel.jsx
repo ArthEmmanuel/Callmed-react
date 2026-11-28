@@ -25,6 +25,16 @@ export default function MatchmakingPanel({
   setModality,
   period,
   setPeriod,
+  neighborhood,
+  setNeighborhood,
+  patientCoordinates,
+  setPatientCoordinates,
+  radiusKm,
+  setRadiusKm,
+  genderPreference,
+  setGenderPreference,
+  genderMandatory,
+  setGenderMandatory,
   sortBy,
   setSortBy,
   pagination,
@@ -142,7 +152,11 @@ export default function MatchmakingPanel({
       manualFilters.location.trim() ||
       selectedSpecialty ||
       modality ||
-      period,
+      period ||
+      neighborhood ||
+      patientCoordinates ||
+      radiusKm ||
+      genderPreference,
   );
   const selectedSpecialtyName = triageSpecialtyOptions.find(
     (item) => String(item.id) === String(selectedSpecialty),
@@ -177,6 +191,32 @@ export default function MatchmakingPanel({
   function updateSpecialty(value) {
     setSelectedSpecialty(value);
     onCriteriaChange();
+  }
+
+  function requestCurrentLocation() {
+    if (!navigator.geolocation) {
+      setMatchError(
+        "Este navegador não oferece localização. Informe cidade ou bairro manualmente.",
+      );
+      return;
+    }
+    setMatchError("");
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        setPatientCoordinates({
+          latitude: position.coords.latitude,
+          longitude: position.coords.longitude,
+          precisaoMetros: position.coords.accuracy,
+        });
+        onCriteriaChange();
+      },
+      () => {
+        setMatchError(
+          "Não foi possível acessar a localização. Você pode informar cidade ou bairro manualmente.",
+        );
+      },
+      { enableHighAccuracy: false, maximumAge: 300000, timeout: 10000 },
+    );
   }
 
   function renderDoctorCard(doctor) {
@@ -239,6 +279,18 @@ export default function MatchmakingPanel({
         <p className="doctor-match-reason">{doctor.justificativa}</p>
         {clinic && <p className="doctor-profile-line">{clinic}</p>}
         {location && <p className="doctor-profile-line">{location}</p>}
+        {doctor.distanciaKm != null && (
+          <p className="doctor-profile-line">
+            Aproximadamente {doctor.distanciaKm.toFixed(1)} km em linha reta
+            a partir da localização informada.
+          </p>
+        )}
+        {(doctor.generoProfissional || doctor.genero) && (
+          <p className="doctor-profile-line">
+            Gênero profissional declarado:{" "}
+            {doctor.generoProfissional || doctor.genero}
+          </p>
+        )}
         {doctor.modalidade && (
           <p className="doctor-profile-line">
             Modalidade cadastrada: {profileText(doctor.modalidade)}
@@ -447,6 +499,69 @@ export default function MatchmakingPanel({
                 value={manualFilters.location}
               />
             </label>
+            <label>
+              Bairro ou região <span className="optional">(opcional)</span>
+              <input
+                onChange={(event) => {
+                  setNeighborhood(event.target.value);
+                  onCriteriaChange();
+                }}
+                placeholder="Ex.: Boa Viagem"
+                value={neighborhood}
+              />
+            </label>
+            <label>
+              Raio aproximado <span className="optional">(opcional)</span>
+              <select
+                onChange={(event) => {
+                  setRadiusKm(event.target.value);
+                  onCriteriaChange();
+                }}
+                value={radiusKm}
+              >
+                <option value="">Qualquer distância</option>
+                <option value="5">Até 5 km</option>
+                <option value="10">Até 10 km</option>
+                <option value="25">Até 25 km</option>
+                <option value="50">Até 50 km</option>
+              </select>
+            </label>
+            <label>
+              Preferência por profissional
+              <select
+                onChange={(event) => {
+                  setGenderPreference(event.target.value);
+                  onCriteriaChange();
+                }}
+                value={genderPreference}
+              >
+                <option value="">Não informar</option>
+                <option value="feminino">Prefiro profissional mulher</option>
+                <option value="masculino">Prefiro profissional homem</option>
+              </select>
+            </label>
+            {genderPreference && (
+              <label className="check-label">
+                <input
+                  checked={genderMandatory}
+                  onChange={(event) => {
+                    setGenderMandatory(event.target.checked);
+                    onCriteriaChange();
+                  }}
+                  type="checkbox"
+                />
+                Somente profissionais desta preferência
+              </label>
+            )}
+            <Button
+              onClick={requestCurrentLocation}
+              type="button"
+              variant="quiet-light"
+            >
+              {patientCoordinates
+                ? "Localização atual autorizada"
+                : "Usar localização atual"}
+            </Button>
             <label>
               Modalidade <span className="optional">(opcional)</span>
               <select

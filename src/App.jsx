@@ -24,7 +24,7 @@ import {
 import { userRole } from "./utils/user.js";
 
 export default function App() {
-  const { syncAccount } = useAccessibility();
+  const { syncAccount, flushAccountPreferences } = useAccessibility();
   const [session, setSession] = useState(null);
   const [booting, setBooting] = useState(
     Boolean(localStorage.getItem("callmed_token")),
@@ -210,7 +210,10 @@ export default function App() {
     }
   }
 
-  function handleLogout() {
+  async function handleLogout() {
+    try {
+      await flushAccountPreferences();
+    } catch {}
     clearAppExitConfirmation();
     logout();
     setSession(null);

@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import Button from "../ui/Button.jsx";
 import Feedback from "../ui/Feedback.jsx";
 import { useAccessibility } from "../../accessibility/AccessibilityContext.jsx";
@@ -45,67 +45,45 @@ function TogglePreference({ id, label, checked, onChange }) {
   );
 }
 
-export default function AccessibilityPanel() {
+export default function AccessibilityPanel({ onClose }) {
   const {
     preferences,
     syncStatus,
     syncError,
     updatePreferences,
     resetPreferences,
+    speechSnapshot,
+    startSpeech,
+    pauseSpeech,
+    resumeSpeech,
+    stopSpeech,
   } = useAccessibility();
-  const [speechMessage, setSpeechMessage] = useState("");
-  const [speechSupported, setSpeechSupported] = useState(false);
 
   useEffect(() => {
-    setSpeechSupported(
-      typeof window !== "undefined" &&
-        "speechSynthesis" in window &&
-        "SpeechSynthesisUtterance" in window,
-    );
-    return () => {
-      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
-    };
-  }, []);
+    return () => stopSpeech();
+  }, [stopSpeech]);
+
+  useEffect(() => {
+    function handleKeyDown(event) {
+      if (event.key !== "Escape" || event.defaultPrevented) return;
+      event.preventDefault();
+      onClose?.();
+    }
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [onClose]);
 
   function startReading() {
-    if (!speechSupported) {
-      setSpeechMessage("A leitura em voz alta não está disponível neste navegador.");
-      return;
-    }
     const content = document.querySelector("main.app-shell, main.auth-layout");
-    const text = content?.innerText?.trim();
-    if (!text) {
-      setSpeechMessage("Não há conteúdo disponível para leitura nesta tela.");
-      return;
-    }
-    window.speechSynthesis.cancel();
-    const utterance = new window.SpeechSynthesisUtterance(text);
-    utterance.lang = "pt-BR";
-    const voice = window.speechSynthesis
-      .getVoices()
-      .find((item) => item.lang?.toLowerCase().startsWith("pt-br"));
-    if (voice) utterance.voice = voice;
-    utterance.onend = () => setSpeechMessage("Leitura concluída.");
-    utterance.onerror = () =>
-      setSpeechMessage("Não foi possível iniciar a leitura em voz alta.");
-    window.speechSynthesis.speak(utterance);
-    setSpeechMessage("Leitura em português iniciada.");
+    startSpeech(content?.innerText?.trim());
   }
 
   function pauseReading() {
-    if (!speechSupported) return;
-    if (window.speechSynthesis.paused) {
-      window.speechSynthesis.resume();
-      setSpeechMessage("Leitura retomada.");
+    if (speechSnapshot.state === "paused") {
+      resumeSpeech();
     } else {
-      window.speechSynthesis.pause();
-      setSpeechMessage("Leitura pausada.");
+      pauseSpeech();
     }
-  }
-
-  function stopReading() {
-    if (speechSupported) window.speechSynthesis.cancel();
-    setSpeechMessage("Leitura interrompida.");
   }
 
   return (
@@ -113,6 +91,20 @@ export default function AccessibilityPanel() {
       aria-labelledby="accessibility-title"
       className="panel accessibility-panel"
     >
+        <div className="accessibility-heading-actions">
+          <Button onClick={onClose} type="button" variant="quiet-light">
+            Voltar
+          </Button>
+          <Button
+            aria-label="Fechar acessibilidade"
+            className="accessibility-panel-close"
+            onClick={onClose}
+            type="button"
+            variant="quiet-light"
+          >
+            <span aria-hidden="true">&times;</span>
+          </Button>
+        </div>
         <div className="section-heading">
           <div>
             <p className="eyebrow">PREFERÊNCIAS DA INTERFACE</p>
@@ -213,16 +205,53 @@ export default function AccessibilityPanel() {
             <div className="accessibility-speech">
               <strong>Leitura em voz alta</strong>
               <p>Usa a síntese de voz disponível no navegador, sem serviço externo.</p>
-              {speechSupported ? (
+              {speechSnapshot.supported ? (
                 <div className="accessibility-speech-actions">
-                  <Button onClick={startReading} type="button">Ler esta tela</Button>
-                  <Button onClick={pauseReading} type="button" variant="quiet">Pausar / retomar</Button>
-                  <Button onClick={stopReading} type="button" variant="quiet">Interromper</Button>
+                  <Button
+                    disabled={
+                      speechSnapshot.isStarting ||
+                      speechSnapshot.isSpeaking ||
+                      speechSnapshot.isPaused
+                    }
+                    onClick={startReading}
+                    type="button"
+                  >
+                    {speechSnapshot.isStarting
+                      ? "Iniciando..."
+                      : speechSnapshot.isSpeaking
+                        ? "Lendo..."
+                        : "Ler esta tela"}
+                  </Button>
+                  <Button
+                    disabled={
+                      !speechSnapshot.isSpeaking &&
+                      !speechSnapshot.isPaused
+                    }
+                    onClick={pauseReading}
+                    type="button"
+                    variant="quiet"
+                  >
+                    {speechSnapshot.isPaused
+                      ? "Retomar"
+                      : "Pausar"}
+                  </Button>
+                  <Button
+                    disabled={
+                      !speechSnapshot.isSpeaking &&
+                      !speechSnapshot.isPaused &&
+                      !speechSnapshot.isStarting
+                    }
+                    onClick={stopSpeech}
+                    type="button"
+                    variant="quiet"
+                  >
+                    Desligar leitura
+                  </Button>
                 </div>
               ) : (
                 <p role="status">A leitura em voz alta não está disponível neste navegador.</p>
               )}
-              <Feedback>{speechMessage}</Feedback>
+              <Feedback>{speechSnapshot.message}</Feedback>
             </div>
           </fieldset>
 

@@ -130,6 +130,20 @@ Os fluxos críticos web podem ser verificados com `npm run test:e2e`. O script u
 Playwright diretamente, servidores locais de teste isolados e dados controlados
 do repositório em memória; não realiza chamadas reais ao banco ou a serviços externos.
 
+A busca web e mobile pode informar bairro/região, raio aproximado e preferência
+explícita por profissional mulher ou homem. O navegador solicita geolocalização
+somente após ação do usuário; no Expo a permissão é solicitada pelo módulo
+`expo-location`. Negar ou não disponibilizar localização não bloqueia a busca
+manual por cidade/bairro. O frontend não transforma ausência de gênero ou
+coordenadas em uma conclusão sobre o profissional.
+
+A área de consultas usa `AgendaCalendar` no painel web para modos mês, semana,
+dia e lista. Administrador filtra profissionais, clínicas, especialidades,
+status e dados de demonstração; médico vê somente sua agenda; paciente vê apenas
+os próprios agendamentos. No Expo, a tela de consultas oferece navegação
+compacta por dia, semana, mês e lista. O calendário identifica estados com texto
+e não apenas com cores.
+
 A rota de disponibilidade consulta a data escolhida, mas a API atualmente usa
 uma grade padrão CallMed e verifica conflitos com agendamentos registrados; não
 há escala individual de cada médico nem localização/modalidade consistentes no

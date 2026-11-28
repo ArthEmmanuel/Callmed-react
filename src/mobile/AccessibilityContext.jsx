@@ -37,7 +37,10 @@ export function MobileAccessibilityProvider({ children }) {
   const [syncError, setSyncError] = useState("");
   const preferencesRef = useRef(preferences);
   const ownerIdRef = useRef(null);
+  const generationRef = useRef(0);
+  const preferencesVersionRef = useRef(0);
   const saveTimerRef = useRef(null);
+  const accountWriteRef = useRef(Promise.resolve());
 
   preferencesRef.current = preferences;
 
@@ -57,20 +60,42 @@ export function MobileAccessibilityProvider({ children }) {
     }
   }, []);
 
-  const persistAccount = useCallback(async (next, ownerId) => {
-    if (!ownerId) return;
-    setSyncStatus("syncing");
-    setSyncError("");
-    try {
-      await apiRequest("/preferencias/acessibilidade", {
-        method: "PUT",
-        body: JSON.stringify({ preferences: next }),
-      });
-      setSyncStatus("saved");
-    } catch (error) {
-      setSyncError(error.message);
-      setSyncStatus("error");
+  const persistAccount = useCallback((
+    next,
+    ownerId,
+    expectedGeneration = generationRef.current,
+  ) => {
+    if (!ownerId || String(ownerIdRef.current) !== String(ownerId)) {
+      return Promise.resolve();
     }
+    const write = accountWriteRef.current.catch(() => {}).then(async () => {
+      if (
+        expectedGeneration !== generationRef.current ||
+        String(ownerIdRef.current) !== String(ownerId)
+      ) return;
+      setSyncStatus("syncing");
+      setSyncError("");
+      try {
+        await apiRequest("/preferencias/acessibilidade", {
+          method: "PUT",
+          body: JSON.stringify({ preferences: next }),
+        });
+        if (
+          expectedGeneration !== generationRef.current ||
+          String(ownerIdRef.current) !== String(ownerId)
+        ) return;
+        setSyncStatus("saved");
+      } catch (error) {
+        if (
+          expectedGeneration !== generationRef.current ||
+          String(ownerIdRef.current) !== String(ownerId)
+        ) return;
+        setSyncError(error.message);
+        setSyncStatus("error");
+      }
+    });
+    accountWriteRef.current = write;
+    return write;
   }, []);
 
   const updatePreferences = useCallback(
@@ -80,13 +105,19 @@ export function MobileAccessibilityProvider({ children }) {
         ...updates,
       });
       preferencesRef.current = next;
+      preferencesVersionRef.current += 1;
       setPreferences(next);
       persistDevice(next);
-      if (ownerIdRef.current) {
+      const ownerId = ownerIdRef.current;
+      if (ownerId) {
+        const generation = generationRef.current;
         setSyncStatus("pending");
         if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
         saveTimerRef.current = setTimeout(
-          () => persistAccount(next, ownerIdRef.current),
+          () => {
+            saveTimerRef.current = null;
+            void persistAccount(next, ownerId, generation);
+          },
           350,
         );
       }
@@ -98,30 +129,76 @@ export function MobileAccessibilityProvider({ children }) {
     updatePreferences({ ...DEFAULT_ACCESSIBILITY_PREFERENCES });
   }, [updatePreferences]);
 
+  const flushAccountPreferences = useCallback(async () => {
+    const ownerId = ownerIdRef.current;
+    if (!ownerId) return;
+    if (saveTimerRef.current) {
+      clearTimeout(saveTimerRef.current);
+      saveTimerRef.current = null;
+      await persistAccount(
+        preferencesRef.current,
+        ownerId,
+        generationRef.current,
+      );
+      return;
+    }
+    await accountWriteRef.current;
+  }, [persistAccount]);
+
   const syncAccount = useCallback(
     async (ownerId) => {
-      ownerIdRef.current = ownerId;
-      if (!ownerId) {
+      const generation = ++generationRef.current;
+      const normalizedOwnerId = ownerId == null ? null : String(ownerId);
+      if (
+        saveTimerRef.current &&
+        String(ownerIdRef.current) !== String(normalizedOwnerId)
+      ) {
+        clearTimeout(saveTimerRef.current);
+        saveTimerRef.current = null;
+      }
+      ownerIdRef.current = normalizedOwnerId;
+      if (!normalizedOwnerId) {
         setSyncStatus("device");
         setSyncError("");
         return;
       }
+      const preferencesVersion = preferencesVersionRef.current;
       setSyncStatus("syncing");
       setSyncError("");
       try {
         const result = await apiRequest("/preferencias/acessibilidade");
+        if (generation !== generationRef.current) return;
         if (result?.preferences) {
+          if (preferencesVersionRef.current !== preferencesVersion) {
+            if (saveTimerRef.current) {
+              clearTimeout(saveTimerRef.current);
+              saveTimerRef.current = null;
+            }
+            await persistAccount(
+              preferencesRef.current,
+              normalizedOwnerId,
+              generation,
+            );
+            return;
+          }
           const fromAccount = normalizeAccessibilityPreferences(
             result.preferences,
           );
           preferencesRef.current = fromAccount;
           setPreferences(fromAccount);
-          await persistDevice(fromAccount);
-          setSyncStatus("saved");
+          const deviceSaved = await persistDevice(fromAccount);
+          if (generation === generationRef.current) {
+            setSyncStatus(deviceSaved ? "saved" : "device-error");
+          }
         } else {
-          await persistAccount(preferencesRef.current, ownerId);
+          await persistAccount(
+            preferencesRef.current,
+            normalizedOwnerId,
+            generation,
+          );
         }
       } catch (error) {
+        if (generation !== generationRef.current) return;
         setSyncError(error.message);
         setSyncStatus("error");
       }
@@ -132,7 +209,7 @@ export function MobileAccessibilityProvider({ children }) {
   useEffect(() => {
     let active = true;
     readDevicePreferences().then((stored) => {
-      if (active) {
+      if (active && ownerIdRef.current === null) {
         preferencesRef.current = stored;
         setPreferences(stored);
       }
@@ -160,6 +237,7 @@ export function MobileAccessibilityProvider({ children }) {
       syncError,
       updatePreferences,
       resetPreferences,
+      flushAccountPreferences,
     }),
     [
       preferences,
@@ -167,6 +245,7 @@ export function MobileAccessibilityProvider({ children }) {
       syncError,
       updatePreferences,
       resetPreferences,
+      flushAccountPreferences,
     ],
   );
 

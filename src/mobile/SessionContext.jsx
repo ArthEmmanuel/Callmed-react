@@ -6,10 +6,12 @@ import {
   getStoredSession,
   saveSession,
 } from "./api";
+import { useMobileAccessibility } from "./AccessibilityContext";
 
 const SessionContext = createContext(null);
 
 export function SessionProvider({ children }) {
+  const { flushAccountPreferences } = useMobileAccessibility();
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
 
@@ -79,6 +81,9 @@ export function SessionProvider({ children }) {
   }
 
   async function logout() {
+    try {
+      await flushAccountPreferences();
+    } catch {}
     await clearSession();
     setUser(null);
     DeviceEventEmitter.emit("callmed:accessibility-account", null);
@@ -86,7 +91,7 @@ export function SessionProvider({ children }) {
 
   const value = useMemo(
     () => ({ user, loading, login, register, logout }),
-    [user, loading],
+    [user, loading, flushAccountPreferences],
   );
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }

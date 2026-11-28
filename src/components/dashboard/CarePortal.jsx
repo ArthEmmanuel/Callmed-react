@@ -14,6 +14,7 @@ import ProfilePanel from "./ProfilePanel.jsx";
 import AccessibilityPanel from "../accessibility/AccessibilityPanel.jsx";
 import ProfessionalsPanel from "./ProfessionalsPanel.jsx";
 import TriagePanel from "./TriagePanel.jsx";
+import AgendaCalendar from "./AgendaCalendar.jsx";
 import TopBar from "./TopBar.jsx";
 import SectionNavigation from "../ui/SectionNavigation.jsx";
 import Feedback from "../ui/Feedback.jsx";
@@ -81,6 +82,11 @@ export default function CarePortal({ user, role, onLogout, onUserUpdate }) {
   const [recommendations, setRecommendations] = useState([]);
   const [selectedModality, setSelectedModality] = useState("");
   const [selectedPeriod, setSelectedPeriod] = useState("");
+  const [neighborhood, setNeighborhood] = useState("");
+  const [patientCoordinates, setPatientCoordinates] = useState(null);
+  const [radiusKm, setRadiusKm] = useState("");
+  const [genderPreference, setGenderPreference] = useState("");
+  const [genderMandatory, setGenderMandatory] = useState(false);
   const [sortBy, setSortBy] = useState("relevance");
   const [matchPagination, setMatchPagination] = useState({
     pagina: 1,
@@ -310,6 +316,12 @@ export default function CarePortal({ user, role, onLogout, onUserUpdate }) {
         modality: selectedModality || undefined,
         period: selectedPeriod || undefined,
         date: appointmentDate || undefined,
+        neighborhood: neighborhood.trim() || undefined,
+        latitude: patientCoordinates?.latitude,
+        longitude: patientCoordinates?.longitude,
+        radiusKm: radiusKm || undefined,
+        genderPreference: genderPreference || undefined,
+        genderMandatory,
         page,
         pageSize: 10,
         sortBy,
@@ -354,9 +366,13 @@ export default function CarePortal({ user, role, onLogout, onUserUpdate }) {
 
   function clearMatchFilters() {
     setSelectedSpecialty("");
-    setSelectedModality(triage?.preferencias?.modalidade || "");
+    setSelectedModality("");
     setSelectedPeriod("");
-    setSelectedPeriod("");
+    setNeighborhood("");
+    setPatientCoordinates(null);
+    setRadiusKm("");
+    setGenderPreference("");
+    setGenderMandatory(false);
     setSortBy("relevance");
     setManualFilters({ doctor: "", clinicId: "", location: "" });
     handleMatchCriteriaChange();
@@ -413,8 +429,29 @@ export default function CarePortal({ user, role, onLogout, onUserUpdate }) {
     setMatchBusy(false);
     setTriageContext(triage);
     setSelectedSpecialty(triage ? "" : specialty);
-    setSelectedModality("");
+    setSelectedModality(triage?.preferencias?.modalidade || "");
     setSelectedPeriod(triage?.preferencias?.periodo || "");
+    setNeighborhood(triage?.preferencias?.bairro || "");
+    setGenderPreference(
+      triage?.preferencias?.genero_profissional || "",
+    );
+    setGenderMandatory(
+      Boolean(triage?.preferencias?.genero_obrigatorio),
+    );
+    setRadiusKm(
+      triage?.preferencias?.raio_km
+        ? String(triage.preferencias.raio_km)
+        : "",
+    );
+    setPatientCoordinates(
+      triage?.preferencias?.latitude != null &&
+      triage?.preferencias?.longitude != null
+        ? {
+            latitude: triage.preferencias.latitude,
+            longitude: triage.preferencias.longitude,
+          }
+        : null,
+    );
     setSortBy("relevance");
     setRecommendations([]);
     setMatchPagination({
@@ -440,6 +477,13 @@ export default function CarePortal({ user, role, onLogout, onUserUpdate }) {
     setProfile(updatedUser);
     onUserUpdate(updatedUser);
   }
+
+  const closeAccessibility = useCallback(() => {
+    navigateSection("home");
+    window.requestAnimationFrame(() => {
+      document.querySelector('[data-section-id="home"]')?.focus();
+    });
+  }, [navigateSection]);
 
   return (
     <main className="app-shell care-shell">
@@ -499,6 +543,16 @@ export default function CarePortal({ user, role, onLogout, onUserUpdate }) {
           setModality={setSelectedModality}
           period={selectedPeriod}
           setPeriod={setSelectedPeriod}
+          neighborhood={neighborhood}
+          setNeighborhood={setNeighborhood}
+          patientCoordinates={patientCoordinates}
+          setPatientCoordinates={setPatientCoordinates}
+          radiusKm={radiusKm}
+          setRadiusKm={setRadiusKm}
+          genderPreference={genderPreference}
+          setGenderPreference={setGenderPreference}
+          genderMandatory={genderMandatory}
+          setGenderMandatory={setGenderMandatory}
           sortBy={sortBy}
           setSortBy={setSortBy}
           pagination={matchPagination}
@@ -534,11 +588,9 @@ export default function CarePortal({ user, role, onLogout, onUserUpdate }) {
         />
       )}
       {activeSection === "appointments" && (
-        <AppointmentsPanel
-          appointments={appointments}
-          appointmentsLoading={appointmentsLoading}
-          appointmentsError={appointmentsLoading ? "" : appointmentsError}
-          onRetry={() => setAppointmentsReloadKey((key) => key + 1)}
+        <AgendaCalendar
+          clinics={clinics}
+          doctors={doctors}
           role={role}
         />
       )}
@@ -550,7 +602,9 @@ export default function CarePortal({ user, role, onLogout, onUserUpdate }) {
           user={profile}
         />
       )}
-      {activeSection === "accessibility" && <AccessibilityPanel />}
+      {activeSection === "accessibility" && (
+        <AccessibilityPanel onClose={closeAccessibility} />
+      )}
 
       <footer className="page-footer">
         CallMed <span>·</span> Cuidado conectado, sempre perto.

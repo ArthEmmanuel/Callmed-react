@@ -5,6 +5,7 @@ export default function SectionNavigation({ items, active, onChange }) {
         <button
           aria-current={active === item.id ? "page" : undefined}
           className={active === item.id ? "active" : ""}
+          data-section-id={item.id}
           key={item.id}
           onClick={() => onChange(item.id)}
           type="button"

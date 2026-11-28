@@ -14,6 +14,12 @@ export async function findProfessionals({
   period,
   date,
   hour,
+  neighborhood,
+  latitude,
+  longitude,
+  radiusKm,
+  genderPreference,
+  genderMandatory = false,
   page = 1,
   pageSize = 10,
   sortBy = "relevance",
@@ -34,6 +40,12 @@ export async function findProfessionals({
   if (period) payload.periodo = period;
   if (date) payload.data = date;
   if (hour) payload.hora = hour;
+  if (neighborhood) payload.bairro = neighborhood;
+  if (latitude != null) payload.latitude = latitude;
+  if (longitude != null) payload.longitude = longitude;
+  if (radiusKm) payload.raioKm = radiusKm;
+  if (genderPreference) payload.generoProfissional = genderPreference;
+  payload.generoObrigatorio = genderMandatory;
   payload.pagina = page;
   payload.porPagina = pageSize;
   payload.ordenacao = sortBy;

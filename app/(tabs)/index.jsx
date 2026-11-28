@@ -6,6 +6,7 @@ import { useSession } from "../../src/mobile/SessionContext";
 import { theme } from "../../src/mobile/theme";
 import { getTomorrowDate } from "../../src/mobile/dates";
 import { appointmentRequestKey, createRequestId } from "../../src/utils/requestId";
+import * as Location from "expo-location";
 
 export default function HomeScreen() {
   const { user } = useSession();
@@ -19,6 +20,11 @@ export default function HomeScreen() {
   const [location, setLocation] = useState("");
   const [modality, setModality] = useState("");
   const [period, setPeriod] = useState("");
+  const [neighborhood, setNeighborhood] = useState("");
+  const [coordinates, setCoordinates] = useState(null);
+  const [radiusKm, setRadiusKm] = useState("");
+  const [genderPreference, setGenderPreference] = useState("");
+  const [genderMandatory, setGenderMandatory] = useState(false);
   const [sortBy, setSortBy] = useState("relevance");
   const [date, setDate] = useState(getTomorrowDate);
   const [results, setResults] = useState([]);
@@ -137,6 +143,31 @@ export default function HomeScreen() {
     clearSearchResults();
   }
 
+  async function requestCurrentLocation() {
+    setError("");
+    try {
+      const permission = await Location.requestForegroundPermissionsAsync();
+      if (permission.status !== "granted") {
+        setError(
+          "Localização não autorizada. Você pode informar cidade ou bairro manualmente.",
+        );
+        return;
+      }
+      const position = await Location.getCurrentPositionAsync({
+        accuracy: Location.Accuracy.Balanced,
+      });
+      setCoordinates({
+        latitude: position.coords.latitude,
+        longitude: position.coords.longitude,
+      });
+      clearSearchResults();
+    } catch (requestError) {
+      setError(
+        "Não foi possível obter sua localização. Informe cidade ou bairro manualmente.",
+      );
+    }
+  }
+
   async function search(page = 1) {
     if (searchBusyRef.current) return;
     setError("");
@@ -148,7 +179,11 @@ export default function HomeScreen() {
       !clinicId &&
       !location.trim() &&
       !modality &&
-      !period
+      !period &&
+      !neighborhood.trim() &&
+      !coordinates &&
+      !radiusKm &&
+      !genderPreference
     ) {
       setError("Informe um médico, especialidade, clínica ou localização.");
       return;
@@ -177,6 +212,11 @@ export default function HomeScreen() {
           ...(modality ? { modalidade: modality } : {}),
           ...(period ? { periodo: period } : {}),
           ...(date ? { data: date } : {}),
+          ...(neighborhood.trim() ? { bairro: neighborhood.trim() } : {}),
+          ...(coordinates ? { latitude: coordinates.latitude, longitude: coordinates.longitude } : {}),
+          ...(radiusKm ? { raioKm: radiusKm } : {}),
+          ...(genderPreference ? { generoProfissional: genderPreference } : {}),
+          generoObrigatorio: genderMandatory,
           pagina: page,
           porPagina: 10,
           ordenacao: sortBy,
@@ -324,6 +364,75 @@ export default function HomeScreen() {
           ))}
         </View>
         <Field label="Localização" onChangeText={(value) => changeSearchFilter(setLocation, value)} placeholder="Cidade ou região" value={location} />
+        <Field
+          label="Bairro ou região"
+          onChangeText={(value) => changeSearchFilter(setNeighborhood, value)}
+          placeholder="Ex.: Boa Viagem"
+          value={neighborhood}
+        />
+        <ActionButton
+          label={coordinates ? "Localização atual autorizada" : "Usar localização atual"}
+          onPress={requestCurrentLocation}
+          secondary
+        />
+        <Text style={styles.fieldLabel}>Raio aproximado</Text>
+        <View style={styles.specialties}>
+          {[
+            ["", "Qualquer distância"],
+            ["5", "Até 5 km"],
+            ["10", "Até 10 km"],
+            ["25", "Até 25 km"],
+            ["50", "Até 50 km"],
+          ].map(([value, label]) => (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ selected: radiusKm === value }}
+              key={value || "qualquer"}
+              onPress={() => changeSearchFilter(setRadiusKm, value)}
+              style={[styles.specialtyChip, radiusKm === value && styles.selectedSpecialtyChip]}
+            >
+              <Text style={styles.chipText}>{label}</Text>
+            </Pressable>
+          ))}
+        </View>
+        <Text style={styles.fieldLabel}>Preferência por profissional</Text>
+        <View style={styles.specialties}>
+          {[
+            ["", "Não informar"],
+            ["feminino", "Prefiro profissional mulher"],
+            ["masculino", "Prefiro profissional homem"],
+          ].map(([value, label]) => (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityState={{ selected: genderPreference === value }}
+              key={value || "sem-preferencia"}
+              onPress={() => {
+                changeSearchFilter(setGenderPreference, value);
+                if (!value) setGenderMandatory(false);
+              }}
+              style={[styles.specialtyChip, genderPreference === value && styles.selectedSpecialtyChip]}
+            >
+              <Text style={styles.chipText}>{label}</Text>
+            </Pressable>
+          ))}
+        </View>
+        {genderPreference ? (
+          <Pressable
+            accessibilityRole="switch"
+            accessibilityState={{ checked: genderMandatory }}
+            onPress={() => {
+              setGenderMandatory((current) => !current);
+              clearSearchResults();
+            }}
+            style={[styles.specialtyChip, genderMandatory && styles.selectedSpecialtyChip]}
+          >
+            <Text style={styles.chipText}>
+              {genderMandatory
+                ? "Somente esta preferência"
+                : "Priorizar esta preferência"}
+            </Text>
+          </Pressable>
+        ) : null}
         <Text style={styles.fieldLabel}>Modalidade</Text>
         <View style={styles.specialties}>
           <Pressable
@@ -384,13 +493,13 @@ export default function HomeScreen() {
         </View>
         <Field autoCapitalize="none" label="Data para consultar horários (AAAA-MM-DD)" onChangeText={setDate} value={date} />
         <ActionButton
-          disabled={!selectedSpecialty && !doctorName.trim() && !clinicId && !location.trim() && !modality && !period}
+          disabled={!selectedSpecialty && !doctorName.trim() && !clinicId && !location.trim() && !modality && !period && !neighborhood.trim() && !coordinates && !radiusKm && !genderPreference}
           label="Pesquisar no diretório"
           loading={busy}
           onPress={() => search(1)}
         />
         <ActionButton
-          disabled={busy || (!selectedSpecialty && !doctorName && !clinicId && !location && !modality && !period && sortBy === "relevance")}
+          disabled={busy || (!selectedSpecialty && !doctorName && !clinicId && !location && !modality && !period && !neighborhood && !coordinates && !radiusKm && !genderPreference && sortBy === "relevance")}
           label="Limpar filtros"
           onPress={() => {
             setSelectedSpecialty("");
@@ -399,6 +508,11 @@ export default function HomeScreen() {
             setLocation("");
             setModality("");
             setPeriod("");
+            setNeighborhood("");
+            setCoordinates(null);
+            setRadiusKm("");
+            setGenderPreference("");
+            setGenderMandatory(false);
             setSortBy("relevance");
             clearSearchResults();
           }}
@@ -444,6 +558,16 @@ export default function HomeScreen() {
             ))}
             {clinics.length ? <Text style={styles.helper}>{[...new Set(clinics)].join(" · ")}</Text> : null}
             {locationText ? <Text style={styles.helper}>{locationText}</Text> : null}
+            {doctor.distanciaKm != null ? (
+              <Text style={styles.helper}>
+                Aproximadamente {doctor.distanciaKm.toFixed(1)} km em linha reta
+              </Text>
+            ) : null}
+            {doctor.generoProfissional || doctor.genero ? (
+              <Text style={styles.helper}>
+                Gênero profissional declarado: {doctor.generoProfissional || doctor.genero}
+              </Text>
+            ) : null}
             {doctor.modalidade ? <Text style={styles.helper}>Modalidade: {Array.isArray(doctor.modalidade) ? doctor.modalidade.join(" · ") : doctor.modalidade}</Text> : null}
             <Text style={styles.helper}>{doctor.justificativa}</Text>
             {availability[doctor.id]?.error ? (
