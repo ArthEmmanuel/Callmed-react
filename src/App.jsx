@@ -2,12 +2,10 @@ import { useEffect, useState } from "react";
 import AuthScreen from "./components/auth/AuthScreen.jsx";
 import AdminDashboard from "./components/admin/AdminDashboard.jsx";
 import CarePortal from "./components/dashboard/CarePortal.jsx";
-import { DEMO_MODE } from "./constants/demoAccounts.js";
 import {
   authenticate,
   getCurrentProfile,
   getStoredUser,
-  isDemoSession,
   logout,
   registerAccount,
 } from "./services/auth.js";
@@ -174,37 +172,16 @@ export default function App() {
   }
 
   const role = userRole(session.user);
-  const demoSession = isDemoSession();
-  const demoNotice =
-    DEMO_MODE === "database"
-      ? "Conta de exemplo conectada ao banco do projeto; alterações são persistentes."
-      : "Demonstração local com dados fictícios; alterações são temporárias.";
   if (role === "admin") {
-    return (
-      <>
-        {demoSession && (
-          <aside className="sandbox-session-banner" role="status">
-            {demoNotice}
-          </aside>
-        )}
-        <AdminDashboard onLogout={handleLogout} user={session.user} />
-      </>
-    );
+    return <AdminDashboard onLogout={handleLogout} user={session.user} />;
   }
 
   return (
-    <>
-      {demoSession && (
-        <aside className="sandbox-session-banner" role="status">
-          {demoNotice}
-        </aside>
-      )}
-      <CarePortal
-        onLogout={handleLogout}
-        onUserUpdate={handleUserUpdate}
-        role={role}
-        user={session.user}
-      />
-    </>
+    <CarePortal
+      onLogout={handleLogout}
+      onUserUpdate={handleUserUpdate}
+      role={role}
+      user={session.user}
+    />
   );
 }

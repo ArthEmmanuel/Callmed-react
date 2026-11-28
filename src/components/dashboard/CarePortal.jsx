@@ -152,13 +152,26 @@ export default function CarePortal({ user, role, onLogout, onUserUpdate }) {
           .map((item) => item.trim())
           .filter(Boolean),
       });
-      setRecommendations(
-        Array.isArray(result?.recomendacoes) ? result.recomendacoes : [],
-      );
-      setMatchMessage(
-        result?.triagem?.mensagem ||
-          "Sugestões encontradas. Confirme a disponibilidade antes de agendar.",
-      );
+      const matches = Array.isArray(result?.recomendacoes)
+        ? result.recomendacoes
+        : [];
+      setRecommendations(matches);
+      if (matches.length > 0) {
+        setMatchMessage(
+          result?.triagem?.mensagem ||
+            "Sugestões encontradas. Confirme a disponibilidade antes de agendar.",
+        );
+      } else if (
+        !directoryLoading &&
+        !directoryErrors.doctors &&
+        doctors.length === 0
+      ) {
+        setMatchMessage("Ainda não há profissionais cadastrados no diretório.");
+      } else {
+        setMatchMessage(
+          "Nenhum profissional compatível com esta busca. Tente outro termo ou sintoma.",
+        );
+      }
     } catch (requestError) {
       setMatchError(requestError.message);
     } finally {

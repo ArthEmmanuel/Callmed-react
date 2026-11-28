@@ -1,11 +1,8 @@
 import {
   apiRequest,
   clearSession,
-  isDemoSession,
   saveSession,
 } from "../api.js";
-
-export { isDemoSession };
 
 export function getStoredUser() {
   try {

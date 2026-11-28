@@ -370,14 +370,6 @@ a { color: inherit; text-decoration: none; }
 .demo-account:hover { border-color: #b7b0ff; background: #f7f6ff; }
 .demo-account:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
 .demo-account:disabled { cursor: wait; opacity: .7; }
-.sandbox-session-banner {
-  margin: 0;
-  padding: 9px 16px;
-  color: #5f4900;
-  background: #fff3cd;
-  font-size: .82rem;
-  text-align: center;
-}
 .demo-account-avatar,
 .directory-card-icon {
   display: grid;

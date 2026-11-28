@@ -56,10 +56,8 @@ export function saveSession(result, apiBaseUrl) {
   localStorage.setItem("callmed_user", JSON.stringify(result.usuario));
   if (apiBaseUrl) {
     localStorage.setItem(API_URL_STORAGE_KEY, apiBaseUrl);
-    localStorage.setItem(DEMO_SESSION_STORAGE_KEY, "true");
   } else {
     localStorage.removeItem(API_URL_STORAGE_KEY);
-    localStorage.removeItem(DEMO_SESSION_STORAGE_KEY);
   }
   return result.usuario;
 }
@@ -69,8 +67,4 @@ export function clearSession() {
   localStorage.removeItem("callmed_user");
   localStorage.removeItem(API_URL_STORAGE_KEY);
   localStorage.removeItem(DEMO_SESSION_STORAGE_KEY);
-}
-
-export function isDemoSession() {
-  return localStorage.getItem(DEMO_SESSION_STORAGE_KEY) === "true";
 }
