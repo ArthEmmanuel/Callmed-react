@@ -33,8 +33,8 @@ export const DEMO_ACCOUNTS =
         {
           id: "admin",
           label: "Administrador",
-          name: "Admin",
-          initials: "A",
+          name: "Helena",
+          initials: "H",
         },
         {
           id: "doctor",
