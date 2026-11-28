@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Brand from "../Brand.jsx";
 import Button from "../ui/Button.jsx";
 import Feedback from "../ui/Feedback.jsx";
@@ -26,6 +26,12 @@ export default function AuthScreen({
   const [password, setPassword] = useState("");
   const [registrationDirty, setRegistrationDirty] = useState(false);
   const [accessibilityOpen, setAccessibilityOpen] = useState(false);
+  const accessibilityTriggerRef = useRef(null);
+
+  const closeAccessibility = useCallback(() => {
+    setAccessibilityOpen(false);
+    window.requestAnimationFrame(() => accessibilityTriggerRef.current?.focus());
+  }, []);
 
   useEffect(() => {
     if (!registering) {
@@ -87,6 +93,7 @@ export default function AuthScreen({
             aria-haspopup="dialog"
             className="auth-accessibility-link"
             onClick={() => setAccessibilityOpen(true)}
+            ref={accessibilityTriggerRef}
             type="button"
           >
             Acessibilidade
@@ -264,13 +271,13 @@ export default function AuthScreen({
           >
             <Button
               className="accessibility-dialog-close"
-              onClick={() => setAccessibilityOpen(false)}
+              onClick={closeAccessibility}
               type="button"
               variant="quiet"
             >
               Fechar acessibilidade
             </Button>
-            <AccessibilityPanel />
+            <AccessibilityPanel onClose={closeAccessibility} />
           </div>
         </div>
       )}

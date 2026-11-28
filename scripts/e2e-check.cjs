@@ -76,6 +76,18 @@ async function main() {
     const pageErrors = [];
     page.on("pageerror", (error) => pageErrors.push(error.message));
 
+    await page.goto("http://127.0.0.1:5173/", { waitUntil: "domcontentloaded" });
+    await page.getByRole("button", { name: "Acessibilidade", exact: true }).click();
+    await page.locator(".accessibility-dialog").waitFor({ state: "visible" });
+    await page.locator(".accessibility-heading-actions button").first().click();
+    await page.locator(".accessibility-dialog").waitFor({ state: "hidden" });
+    await page.getByRole("button", { name: "Acessibilidade", exact: true }).click();
+    await page.keyboard.press("Escape");
+    await page.locator(".accessibility-dialog").waitFor({ state: "hidden" });
+    await page.getByRole("button", { name: "Acessibilidade", exact: true }).click();
+    await page.locator(".accessibility-panel-close").click();
+    await page.locator(".accessibility-dialog").waitFor({ state: "hidden" });
+
     await login(page, "sabrina@AgendaMed.com");
     await page.waitForURL(/\/paciente$/, { timeout: 15_000 });
 
@@ -192,6 +204,18 @@ async function main() {
     await adminPage
       .getByRole("region", { name: "Indicadores administrativos" })
       .waitFor({ state: "visible", timeout: 15_000 });
+    await adminPage.getByRole("button", { name: "Agenda", exact: true }).click();
+    await adminPage.locator(".agenda-calendar-panel").waitFor({ state: "visible" });
+    await adminPage.getByRole("button", { name: "Acessibilidade", exact: true }).click();
+    await adminPage.locator(".accessibility-heading-actions button").first().click();
+    await adminPage.waitForFunction(
+      () => document.querySelector('[data-section-id="overview"]')?.getAttribute("aria-current") === "page",
+    );
+    await adminPage.getByRole("button", { name: "Acessibilidade", exact: true }).click();
+    await adminPage.keyboard.press("Escape");
+    await adminPage.waitForFunction(
+      () => document.querySelector('[data-section-id="overview"]')?.getAttribute("aria-current") === "page",
+    );
     await adminContext.close();
 
     console.log("E2E: paciente, médico, administrador, filtros e acessibilidade passaram.");

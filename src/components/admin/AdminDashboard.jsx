@@ -24,6 +24,14 @@ const ADMIN_SECTIONS = [
   { id: "accessibility", label: "Acessibilidade", icon: "◎" },
 ];
 const ADMIN_SECTION_IDS = ADMIN_SECTIONS.map((section) => section.id);
+const ADMIN_RESOURCE_SECTION_IDS = new Set([
+  "users",
+  "patients",
+  "doctors",
+  "clinics",
+  "specialties",
+  "appointments",
+]);
 
 const EMPTY_DATA = {
   users: [],
@@ -47,6 +55,12 @@ export default function AdminDashboard({ user, onLogout }) {
     sections: ADMIN_SECTION_IDS,
     homeSection: "overview",
   });
+  const closeAccessibility = useCallback(() => {
+    navigateSection("overview");
+    window.requestAnimationFrame(() => {
+      document.querySelector('[data-section-id="overview"]')?.focus();
+    });
+  }, [navigateSection]);
   const [data, setData] = useState(EMPTY_DATA);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
@@ -82,10 +96,9 @@ export default function AdminDashboard({ user, onLogout }) {
     await refresh();
   }
 
-  const config =
-    activeSection === "overview"
-      ? null
-      : getAdminResourceConfig(activeSection, data);
+  const config = ADMIN_RESOURCE_SECTION_IDS.has(activeSection)
+    ? getAdminResourceConfig(activeSection, data)
+    : null;
 
   return (
     <main className="app-shell admin-shell">
@@ -119,7 +132,7 @@ export default function AdminDashboard({ user, onLogout }) {
           role="admin"
         />
       ) : activeSection === "accessibility" ? (
-        <AccessibilityPanel />
+        <AccessibilityPanel onClose={closeAccessibility} />
       ) : (
         <AdminResourcePanel
           config={config}
