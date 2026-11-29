@@ -1165,3 +1165,492 @@ html[data-reduce-motion="true"] *::after {
   .accessibility-overlay { align-items: end; padding: 0; }
   .accessibility-dialog { max-height: 94vh; border-radius: 20px 20px 0 0; padding: 18px; }
 }
+
+.professional-metric-card { align-items: flex-start; }
+.professional-metric-detail { color: var(--muted); font-size: .72rem; line-height: 1.35; }
+.professional-insights-panel { display: grid; gap: var(--space-3); }
+.professional-insights-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.professional-insights-list li {
+  border: 1px solid var(--line);
+  border-left: 4px solid var(--primary);
+  border-radius: 12px;
+  padding: 11px 13px;
+  color: var(--ink);
+  background: var(--surface-control);
+  font-size: .84rem;
+  line-height: 1.45;
+}
+.professional-next-free-note { margin: 0; color: var(--muted); font-size: .84rem; }
+
+.professional-home-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(290px, .85fr);
+  gap: var(--space-4);
+}
+.professional-attention-stack { display: grid; gap: var(--space-4); align-content: start; }
+.professional-timeline {
+  display: grid;
+  gap: 10px;
+  margin: var(--space-4) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.professional-timeline li {
+  display: grid;
+  grid-template-columns: 90px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px 14px;
+  background: #fff;
+}
+.professional-timeline li.timeline-block {
+  border-left: 4px solid #b17b00;
+  background: #fff9e6;
+}
+.professional-timeline time { color: var(--primary-dark); font: 700 .88rem var(--font-title); }
+.timeline-copy { display: grid; gap: 3px; min-width: 0; }
+.timeline-copy strong { color: var(--ink); font-size: .88rem; }
+.timeline-copy span { color: var(--muted); font-size: .78rem; }
+
+.professional-next-card {
+  color: #fff;
+  background: var(--gradient-portal);
+  box-shadow: var(--shadow-portal);
+}
+.professional-next-card .eyebrow { color: #a9fff2; }
+.professional-next-card h2 { margin: 6px 0 10px; font: 750 1.25rem var(--font-title); }
+.professional-next-card p:not(.eyebrow) { margin: 4px 0; color: rgba(255, 255, 255, .86); line-height: 1.5; }
+.professional-next-card .button-quiet-light {
+  margin-top: var(--space-3);
+  border-color: rgba(255, 255, 255, .35);
+  color: #fff;
+  background: rgba(255, 255, 255, .14);
+}
+.professional-quick-actions { display: grid; gap: var(--space-2); margin-top: var(--space-3); }
+.professional-quick-actions .button { width: 100%; justify-content: flex-start; }
+
+.professional-reports-panel { display: grid; gap: var(--space-4); }
+.professional-report-range { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+.professional-report-range label,
+.professional-requests-filters label,
+.professional-patients-filters label {
+  display: grid;
+  gap: 6px;
+  color: #303654;
+  font-size: .78rem;
+  font-weight: 650;
+}
+.professional-report-range input,
+.professional-requests-filters input,
+.professional-requests-filters select,
+.professional-patients-filters input,
+.professional-schedule-controls input,
+.professional-schedule-controls select,
+.professional-schedule-select select,
+.professional-profile-form textarea,
+.professional-profile-form select,
+.professional-validation-form input,
+.professional-validation-form select,
+.agenda-filters input,
+.agenda-detail-decision input,
+.agenda-reschedule-form input,
+.agenda-reschedule-form select,
+.professional-inline-dialog input,
+.professional-inline-dialog select {
+  min-height: 42px;
+  border: 1px solid var(--line-control);
+  border-radius: 10px;
+  padding: 8px 12px;
+  color: var(--ink);
+  background: var(--surface-control);
+}
+.professional-report-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+.professional-report-stat {
+  display: grid;
+  gap: 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  padding: 15px;
+  background: var(--surface-control);
+}
+.professional-report-stat span { color: var(--muted); font-size: .78rem; font-weight: 650; }
+.professional-report-stat strong { color: var(--ink); font: 750 1.45rem var(--font-title); }
+.professional-report-stat small { color: var(--muted); font-size: .74rem; line-height: 1.4; }
+
+.agenda-quick-filters { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 14px; }
+.agenda-quick-filters button {
+  min-height: 36px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 0 13px;
+  color: var(--muted);
+  background: var(--surface-control);
+  font-size: .76rem;
+  font-weight: 650;
+}
+.agenda-quick-filters button.active {
+  border-color: var(--primary);
+  color: var(--primary-dark);
+  background: var(--primary-soft);
+}
+.agenda-patient-search { display: flex; align-items: end; gap: 8px; }
+.agenda-block-conflict {
+  width: 100%;
+  margin-top: 8px;
+  border: 1px solid #efcc69;
+  border-radius: 10px;
+  padding: 10px 12px;
+  color: #6b4c00;
+  background: #fff5cf;
+}
+.agenda-block-conflict p { margin: 0 0 8px; font-size: .82rem; }
+.agenda-month-day.today,
+.agenda-week-column.today { box-shadow: inset 0 0 0 2px var(--primary); }
+.agenda-free-marker { display: block; margin-top: 4px; color: var(--success-ink); font-size: .65rem; font-weight: 650; }
+.agenda-more-marker { display: block; margin-top: 3px; color: var(--muted); font-size: .65rem; }
+.agenda-week-free-count { display: block; margin: 6px 0; color: var(--success-ink); font-size: .72rem; font-weight: 650; }
+.agenda-block-event-manage { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.agenda-day-free-slots { margin-top: 12px; border-top: 1px solid var(--line); padding-top: 12px; }
+.agenda-day-free-slots h4 { margin: 0 0 8px; font-size: .86rem; }
+.agenda-free-chip-list { display: flex; flex-wrap: wrap; gap: 7px; }
+.agenda-free-chip {
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 5px 10px;
+  color: var(--success-ink);
+  background: var(--success-soft);
+  font-size: .75rem;
+  font-weight: 650;
+}
+.agenda-event-detail { max-height: 85vh; overflow-y: auto; }
+.agenda-triage-summary,
+.agenda-reschedule-history {
+  margin-top: 10px;
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+  font-size: .8rem;
+}
+.agenda-triage-summary p,
+.agenda-reschedule-history p { margin: 4px 0; color: var(--muted); }
+.agenda-detail-decision,
+.agenda-reschedule-form { display: grid; gap: 8px; margin-top: 12px; }
+.agenda-detail-decision label,
+.agenda-reschedule-form label { display: grid; gap: 5px; font-size: .76rem; font-weight: 650; }
+
+.professional-count-badge {
+  display: grid;
+  min-width: 42px;
+  height: 42px;
+  place-items: center;
+  border-radius: 14px;
+  padding: 0 12px;
+  color: var(--primary-dark);
+  background: var(--primary-soft);
+  font: 750 1.1rem var(--font-title);
+}
+.professional-requests-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.professional-search {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-3);
+  margin: var(--space-4) 0;
+}
+.professional-search label { flex: 1 1 220px; }
+.professional-request-list,
+.professional-patient-list,
+.professional-notification-list { display: grid; gap: var(--space-3); margin-top: var(--space-4); }
+.professional-request-card,
+.professional-patient-card,
+.professional-notification-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  padding: 16px;
+  background: #fff;
+}
+.professional-request-copy,
+.professional-patient-copy,
+.professional-notification-copy { display: grid; gap: 5px; flex: 1 1 280px; min-width: 0; }
+.professional-request-copy h3,
+.professional-patient-copy h3,
+.professional-notification-copy h3 { margin: 2px 0 0; font: 700 1rem var(--font-title); }
+.professional-request-copy p,
+.professional-notification-copy p { margin: 0; color: var(--muted); font-size: .84rem; line-height: 1.45; }
+.professional-request-meta,
+.professional-notification-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--muted); font-size: .76rem; }
+.professional-request-meta span {
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 3px 9px;
+  background: var(--surface-control);
+}
+.professional-request-note { color: var(--red) !important; font-size: .8rem !important; }
+.professional-request-actions,
+.professional-patient-actions,
+.professional-notification-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.status-pill.pending { color: #6b4c00; background: #fff5cf; }
+.status-pill.confirmed { color: var(--success-ink); background: var(--success-soft); }
+.status-pill.refused,
+.status-pill.cancelled { color: var(--red); background: #fff0f2; }
+.status-pill.rescheduled { color: var(--primary-dark); background: var(--primary-soft); }
+.status-pill.completed { color: #424a67; background: #eef0f7; }
+
+.professional-inline-dialog {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+  border: 1px solid var(--primary);
+  border-radius: var(--radius-card);
+  padding: var(--space-4);
+  background: var(--surface-control);
+}
+.professional-inline-dialog h3 { margin: 0; font: 700 1.05rem var(--font-title); }
+.professional-inline-dialog p { margin: 0; color: var(--muted); font-size: .84rem; }
+.professional-reschedule-fields {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+.professional-reschedule-fields label { display: grid; gap: 6px; font-size: .78rem; font-weight: 650; }
+
+.professional-patient-avatar {
+  display: grid;
+  width: 46px;
+  height: 46px;
+  flex: 0 0 46px;
+  place-items: center;
+  border-radius: 14px;
+  color: var(--primary-dark);
+  background: var(--primary-soft);
+  font: 750 1.1rem var(--font-title);
+}
+.professional-patient-copy span { color: var(--muted); font-size: .8rem; }
+.professional-link-badge,
+.professional-category-tag {
+  border-radius: 999px;
+  padding: 5px 10px;
+  color: var(--primary-dark);
+  background: var(--primary-soft);
+  font-size: .74rem;
+  font-weight: 700;
+}
+.professional-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+  color: var(--muted);
+  font-size: .84rem;
+}
+.professional-patient-detail { width: min(440px, calc(100vw - 32px)); }
+.professional-patient-history { display: grid; gap: 8px; margin-top: 12px; }
+.professional-patient-history-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px;
+  background: var(--surface-control);
+}
+.professional-patient-history-item > div { display: grid; gap: 3px; font-size: .8rem; }
+.professional-patient-history-item small { color: var(--muted); }
+
+.professional-schedule-form { display: grid; gap: var(--space-4); margin-top: var(--space-4); }
+.professional-schedule-select { display: grid; gap: 6px; max-width: 380px; margin-top: var(--space-3); font-size: .82rem; font-weight: 650; }
+.professional-schedule-controls {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+  align-items: start;
+}
+.professional-schedule-controls label { display: grid; gap: 6px; font-size: .82rem; font-weight: 650; }
+.professional-modalities-field,
+.professional-clinics-field {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 12px;
+  margin: 0;
+}
+.professional-modalities-field legend,
+.professional-clinics-field legend { padding: 0 6px; color: var(--primary-dark); font-size: .78rem; font-weight: 700; }
+.professional-preset-bar { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.professional-weekly-schedule {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+.professional-day-schedule {
+  display: grid;
+  gap: 10px;
+  align-content: start;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  padding: 14px;
+  margin: 0;
+}
+.professional-day-schedule legend { padding: 0 6px; color: var(--ink); font: 700 .9rem var(--font-title); }
+.professional-time-range { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; }
+.professional-time-range label { display: grid; gap: 4px; flex: 1 1 110px; font-size: .74rem; font-weight: 650; }
+.professional-time-range input { min-height: 38px; border: 1px solid var(--line-control); border-radius: 9px; padding: 0 9px; background: var(--surface-control); }
+.professional-day-off { margin: 0; color: var(--muted); font-size: .8rem; }
+.professional-schedule-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  border-top: 1px solid var(--line);
+  padding-top: var(--space-3);
+}
+.professional-schedule-footer p { margin: 0; flex: 1 1 320px; color: var(--muted); font-size: .8rem; }
+
+.professional-profile-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-4);
+  margin-top: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  padding: 16px;
+  background: var(--surface-control);
+}
+.professional-profile-avatar {
+  display: grid;
+  width: 72px;
+  height: 72px;
+  flex: 0 0 72px;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 18px;
+  color: var(--primary-dark);
+  background: var(--primary-soft);
+  font: 800 1.6rem var(--font-title);
+}
+.professional-profile-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.professional-profile-meta { display: grid; gap: 4px; }
+.professional-profile-meta strong { font: 750 1.05rem var(--font-title); }
+.professional-profile-meta span { color: var(--muted); font-size: .82rem; }
+.professional-profile-form { max-width: 920px; }
+.professional-profile-form .wide-field,
+.professional-validation-form .wide-field { grid-column: 1 / -1; }
+.professional-profile-form textarea { min-height: 82px; resize: vertical; }
+.professional-validation-box {
+  margin-top: var(--space-6);
+  border-top: 1px solid var(--line);
+  padding-top: var(--space-5);
+}
+.professional-validation-box h3 { margin: 0 0 6px; font: 700 1.05rem var(--font-title); }
+.professional-validation-box > p { margin: 0 0 12px; color: var(--muted); font-size: .84rem; }
+.professional-pending-validations {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 14px;
+  padding: 12px 14px;
+  list-style: none;
+  border: 1px solid #efcc69;
+  border-radius: 12px;
+  background: #fff5cf;
+  color: #6b4c00;
+  font-size: .82rem;
+}
+.professional-validation-form {
+  display: grid;
+  max-width: 760px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+}
+.professional-validation-form label { display: grid; gap: 6px; font-size: .8rem; font-weight: 650; }
+.professional-validation-form .button { justify-self: start; }
+
+.professional-notifications-header-actions { display: flex; align-items: center; gap: var(--space-2); }
+.professional-notification-card.unread { border-left: 4px solid var(--primary); background: var(--primary-soft); }
+
+html[data-theme="dark"] .professional-timeline li,
+html[data-theme="dark"] .professional-request-card,
+html[data-theme="dark"] .professional-patient-card,
+html[data-theme="dark"] .professional-notification-card,
+html[data-theme="dark"] .professional-day-schedule,
+html[data-theme="dark"] .professional-insights-list li,
+html[data-theme="dark"] .professional-report-stat,
+html[data-theme="dark"] .professional-profile-summary,
+html[data-theme="dark"] .professional-inline-dialog,
+html[data-theme="dark"] .professional-patient-history-item,
+html[data-theme="dark"] .agenda-month-grid,
+html[data-theme="dark"] .agenda-month-day,
+html[data-theme="dark"] .agenda-week-grid,
+html[data-theme="dark"] .agenda-list-event,
+html[data-theme="dark"] .agenda-event-detail {
+  color: var(--ink);
+  border-color: var(--line);
+  background: var(--paper);
+}
+html[data-theme="dark"] .professional-report-range input,
+html[data-theme="dark"] .professional-requests-filters input,
+html[data-theme="dark"] .professional-requests-filters select,
+html[data-theme="dark"] .professional-patients-filters input,
+html[data-theme="dark"] .professional-schedule-controls input,
+html[data-theme="dark"] .professional-schedule-controls select,
+html[data-theme="dark"] .professional-schedule-select select,
+html[data-theme="dark"] .professional-profile-form textarea,
+html[data-theme="dark"] .professional-profile-form select,
+html[data-theme="dark"] .professional-validation-form input,
+html[data-theme="dark"] .professional-validation-form select,
+html[data-theme="dark"] .agenda-filters input,
+html[data-theme="dark"] .agenda-detail-decision input,
+html[data-theme="dark"] .agenda-reschedule-form input,
+html[data-theme="dark"] .agenda-reschedule-form select,
+html[data-theme="dark"] .professional-inline-dialog input,
+html[data-theme="dark"] .professional-inline-dialog select,
+html[data-theme="dark"] .professional-time-range input {
+  color: var(--ink);
+  border-color: var(--line-control);
+  background: var(--surface-control);
+}
+
+@media (max-width: 960px) {
+  .professional-home-grid,
+  .professional-insights-list,
+  .professional-report-grid,
+  .professional-schedule-controls,
+  .professional-weekly-schedule,
+  .professional-reschedule-fields {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .professional-timeline li { grid-template-columns: 1fr; }
+  .professional-validation-form { grid-template-columns: 1fr; }
+}

@@ -30,3 +30,28 @@ export function updateProfile(userId, payload) {
     body: JSON.stringify(payload),
   });
 }
+
+export function updateDoctorRecord(doctorId, payload) {
+  return apiRequest(`/medicos/${encodeURIComponent(doctorId)}`, {
+    method: "PUT",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function getProfessionalProfile() {
+  return apiRequest("/profissional/perfil");
+}
+
+export function updateProfessionalProfile(payload) {
+  return apiRequest("/profissional/perfil", {
+    method: "PUT",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function requestProfessionalValidation(payload) {
+  return apiRequest("/profissional/perfil/solicitacao-validacao", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}

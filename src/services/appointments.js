@@ -43,3 +43,60 @@ export async function createAppointment({
     body: JSON.stringify(payload),
   });
 }
+
+export function updateAppointmentStatus(appointmentId, status, extra = {}) {
+  return apiRequest(`/agendamentos/${encodeURIComponent(appointmentId)}`, {
+    method: "PUT",
+    body: JSON.stringify({ status, ...extra }),
+  });
+}
+
+export function rescheduleAppointment(appointmentId, { date, hour, clinicId, reason } = {}) {
+  return apiRequest(`/agendamentos/${encodeURIComponent(appointmentId)}/reagendar`, {
+    method: "POST",
+    body: JSON.stringify({
+      data: date,
+      hora: hour,
+      ...(clinicId != null && clinicId !== "" ? { clinicaId: clinicId } : {}),
+      ...(reason ? { motivo: reason } : {}),
+    }),
+  });
+}
+
+export function getProfessionalSummary({ period = "mes", dateFrom = "", dateTo = "" } = {}) {
+  const query = new URLSearchParams({ periodo: period });
+  if (period === "personalizado" && dateFrom && dateTo) {
+    query.set("dataInicial", dateFrom);
+    query.set("dataFinal", dateTo);
+  }
+  return apiRequest(`/profissional/resumo?${query}`);
+}
+
+export function deleteCalendarBlock(blockId) {
+  return apiRequest(`/agenda/bloqueios/${encodeURIComponent(blockId)}`, {
+    method: "DELETE",
+  });
+}
+
+export function getProfessionalPatients({
+  page = 1,
+  pageSize = 20,
+  search = "",
+  filtro = "todos",
+  dateFrom = "",
+  dateTo = "",
+} = {}) {
+  const query = new URLSearchParams({
+    pagina: String(page),
+    porPagina: String(pageSize),
+    filtro,
+  });
+  if (search.trim()) query.set("busca", search.trim());
+  if (dateFrom) query.set("dataInicial", dateFrom);
+  if (dateTo) query.set("dataFinal", dateTo);
+  return apiRequest(`/profissional/pacientes?${query}`);
+}
+
+export function getProfessionalPatientDetail(patientId) {
+  return apiRequest(`/profissional/pacientes/${encodeURIComponent(patientId)}`);
+}

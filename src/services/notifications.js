@@ -1,7 +1,10 @@
 import { apiRequest } from "../api.js";
 
-export function getNotifications() {
-  return apiRequest("/notificacoes");
+export function getNotifications({ category = "" } = {}) {
+  const query = new URLSearchParams();
+  if (category) query.set("categoria", category);
+  const suffix = query.toString() ? `?${query}` : "";
+  return apiRequest(`/notificacoes${suffix}`);
 }
 
 export function getUnreadNotificationsCount() {

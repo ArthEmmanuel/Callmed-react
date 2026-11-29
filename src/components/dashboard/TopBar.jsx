@@ -9,7 +9,14 @@ import {
   markNotificationRead,
 } from "../../services/notifications.js";
 
-export default function TopBar({ user, role, onLogout }) {
+export default function TopBar({
+  user,
+  role,
+  onLogout,
+  notificationRefreshKey = 0,
+  onOpenNotification,
+  onNotificationsChanged,
+}) {
   const [open, setOpen] = useState(false);
   const [notifications, setNotifications] = useState([]);
   const [unread, setUnread] = useState(0);
@@ -36,15 +43,21 @@ export default function TopBar({ user, role, onLogout }) {
     loadNotifications();
     const interval = window.setInterval(loadNotifications, 60000);
     return () => window.clearInterval(interval);
-  }, [user?.id]);
+  }, [notificationRefreshKey, user?.id]);
 
   async function markRead(notification) {
-    if (notification.lida) return;
-    try {
-      await markNotificationRead(notification.id);
-      await loadNotifications();
-    } catch (error) {
-      setNotificationError(error.message);
+    if (!notification.lida) {
+      try {
+        await markNotificationRead(notification.id);
+        await loadNotifications();
+        onNotificationsChanged?.();
+      } catch (error) {
+        setNotificationError(error.message);
+      }
+    }
+    if (onOpenNotification && notification?.referenciaId != null) {
+      setOpen(false);
+      onOpenNotification(notification);
     }
   }
 
@@ -52,6 +65,7 @@ export default function TopBar({ user, role, onLogout }) {
     try {
       await markAllNotificationsRead();
       await loadNotifications();
+      onNotificationsChanged?.();
     } catch (error) {
       setNotificationError(error.message);
     }

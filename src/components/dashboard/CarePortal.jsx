@@ -5,7 +5,15 @@ import {
   getDoctorAvailability,
 } from "../../services/appointments.js";
 import { findProfessionals } from "../../services/matchmaking.js";
-import { getClinics, getDoctors, getSpecialties, updateProfile } from "../../services/directory.js";
+import {
+  getClinics,
+  getDoctors,
+  getProfessionalProfile,
+  getSpecialties,
+  updateDoctorRecord,
+  updateProfessionalProfile,
+  updateProfile,
+} from "../../services/directory.js";
 import { formatDate, getTomorrowDate } from "../../utils/date.js";
 import AppointmentsPanel from "./AppointmentsPanel.jsx";
 import HomeOverview from "./HomeOverview.jsx";
@@ -21,6 +29,10 @@ import Feedback from "../ui/Feedback.jsx";
 import useSectionHistory from "../../hooks/useSectionHistory.js";
 import { getInitialSection } from "../../utils/browserHistory.js";
 import { appointmentRequestKey, createRequestId } from "../../utils/requestId.js";
+import ProfessionalRequestsPanel from "./ProfessionalRequestsPanel.jsx";
+import ProfessionalPatientsPanel from "./ProfessionalPatientsPanel.jsx";
+import ProfessionalAvailabilityPanel from "./ProfessionalAvailabilityPanel.jsx";
+import ProfessionalNotificationsPanel from "./ProfessionalNotificationsPanel.jsx";
 
 const PATIENT_SECTIONS = [
   { id: "home", label: "Início", icon: "⌂" },
@@ -34,9 +46,13 @@ const PATIENT_SECTIONS = [
 
 const PROFESSIONAL_SECTIONS = [
   { id: "home", label: "Início", icon: "⌂" },
-  { id: "professionals", label: "Diretório", icon: "✚" },
-  { id: "appointments", label: "Consultas", icon: "▦" },
-  { id: "profile", label: "Meu perfil", icon: "◉" },
+  { id: "appointments", label: "Minha agenda", icon: "▦" },
+  { id: "requests", label: "Solicitações", icon: "!" },
+  { id: "patients", label: "Pacientes", icon: "◉" },
+  { id: "availability", label: "Disponibilidade", icon: "◷" },
+  { id: "profile", label: "Meu perfil", icon: "✚" },
+  { id: "notifications", label: "Notificações", icon: "🔔" },
+  { id: "professionals", label: "Diretório", icon: "⌕" },
   { id: "accessibility", label: "Acessibilidade", icon: "◎" },
 ];
 
@@ -103,6 +119,11 @@ export default function CarePortal({ user, role, onLogout, onUserUpdate }) {
   const [bookedMessage, setBookedMessage] = useState("");
   const [appointmentDate, setAppointmentDate] = useState(getTomorrowDate);
   const [profile, setProfile] = useState(user);
+  const [ownDoctorProfile, setOwnDoctorProfile] = useState(null);
+  const [ownDoctorError, setOwnDoctorError] = useState("");
+  const [ownDoctorLoading, setOwnDoctorLoading] = useState(role === "medico");
+  const [focusAppointment, setFocusAppointment] = useState(null);
+  const [notificationRefreshKey, setNotificationRefreshKey] = useState(0);
   const [appointmentsLoading, setAppointmentsLoading] = useState(true);
   const appointmentRequestIdsRef = useRef(new Map());
   const matchRequestIdRef = useRef(0);
@@ -187,6 +208,29 @@ export default function CarePortal({ user, role, onLogout, onUserUpdate }) {
   }, [user]);
 
   useEffect(() => {
+    if (role !== "medico") {
+      setOwnDoctorProfile(null);
+      setOwnDoctorLoading(false);
+      setOwnDoctorError("");
+      return undefined;
+    }
+    let active = true;
+    setOwnDoctorLoading(true);
+    setOwnDoctorError("");
+    getProfessionalProfile()
+      .then((doctor) => {
+        if (active) setOwnDoctorProfile(doctor);
+      })
+      .catch((requestError) => {
+        if (active) setOwnDoctorError(requestError.message || "");
+      })
+      .finally(() => {
+        if (active) setOwnDoctorLoading(false);
+      });
+    return () => { active = false; };
+  }, [directoryReloadKey, role, user.id]);
+
+  useEffect(() => {
     let active = true;
     setAppointmentsLoading(true);
     setAppointmentsError("");
@@ -205,6 +249,29 @@ export default function CarePortal({ user, role, onLogout, onUserUpdate }) {
       active = false;
     };
   }, [user.id, appointmentsReloadKey]);
+
+  useEffect(() => {
+    if (role !== "medico") {
+      setOwnDoctorProfile(null);
+      setOwnDoctorLoading(false);
+      setOwnDoctorError("");
+      return undefined;
+    }
+    let active = true;
+    setOwnDoctorLoading(true);
+    setOwnDoctorError("");
+    getProfessionalProfile()
+      .then((doctor) => {
+        if (active) setOwnDoctorProfile(doctor);
+      })
+      .catch((requestError) => {
+        if (active) setOwnDoctorError(requestError.message || "");
+      })
+      .finally(() => {
+        if (active) setOwnDoctorLoading(false);
+      });
+    return () => { active = false; };
+  }, [directoryReloadKey, role, user.id]);
 
   useEffect(() => {
     let active = true;
@@ -239,6 +306,29 @@ export default function CarePortal({ user, role, onLogout, onUserUpdate }) {
       active = false;
     };
   }, [user.id, directoryReloadKey]);
+
+  useEffect(() => {
+    if (role !== "medico") {
+      setOwnDoctorProfile(null);
+      setOwnDoctorLoading(false);
+      setOwnDoctorError("");
+      return undefined;
+    }
+    let active = true;
+    setOwnDoctorLoading(true);
+    setOwnDoctorError("");
+    getProfessionalProfile()
+      .then((doctor) => {
+        if (active) setOwnDoctorProfile(doctor);
+      })
+      .catch((requestError) => {
+        if (active) setOwnDoctorError(requestError.message || "");
+      })
+      .finally(() => {
+        if (active) setOwnDoctorLoading(false);
+      });
+    return () => { active = false; };
+  }, [directoryReloadKey, role, user.id]);
 
   useEffect(() => {
     let active = true;
@@ -478,6 +568,84 @@ export default function CarePortal({ user, role, onLogout, onUserUpdate }) {
     onUserUpdate(updatedUser);
   }
 
+  function syncDoctorRecord(updatedDoctor) {
+    if (!updatedDoctor?.id) return;
+    setOwnDoctorProfile(updatedDoctor);
+    setDoctors((current) => current.map((doctor) =>
+      String(doctor.id) === String(updatedDoctor.id)
+        ? { ...doctor, ...updatedDoctor }
+        : doctor,
+    ));
+    if (role === "medico") {
+      const updatedUser = {
+        ...profile,
+        nome: updatedDoctor.nome || profile.nome,
+        email: updatedDoctor.email || profile.email,
+        telefone: updatedDoctor.telefone ?? profile.telefone,
+      };
+      setProfile(updatedUser);
+      onUserUpdate(updatedUser);
+    }
+  }
+
+  async function handleDoctorProfileSave(payload) {
+    const doctorId = ownDoctorProfile?.id ?? profile.medicoId ?? user.medicoId;
+    if (role !== "medico" || doctorId == null) {
+      throw new Error("Não foi possível identificar seu cadastro profissional.");
+    }
+    const updatedDoctor = await updateProfessionalProfile(payload).catch(async (error) => {
+      if (error?.status === 404) {
+        return updateDoctorRecord(doctorId, payload);
+      }
+      throw error;
+    });
+    syncDoctorRecord(updatedDoctor);
+    return updatedDoctor;
+  }
+
+  function reloadAppointments() {
+    setAppointmentsReloadKey((key) => key + 1);
+    setNotificationRefreshKey((key) => key + 1);
+  }
+
+  const refreshNotifications = useCallback(() => {
+    setNotificationRefreshKey((key) => key + 1);
+  }, []);
+
+  const openAppointmentInCalendar = useCallback(
+    (appointment) => {
+      if (appointment) setFocusAppointment(appointment);
+      navigateSection("appointments");
+    },
+    [navigateSection],
+  );
+
+  const openNotificationTarget = useCallback(
+    (notification) => {
+      if (!notification) return;
+      if (notification.referenciaTipo === "agendamento" && notification.referenciaId != null) {
+        const target = appointments.find(
+          (item) => String(item.id) === String(notification.referenciaId),
+        );
+        if (target) {
+          setFocusAppointment(target);
+        }
+        navigateSection("appointments");
+        return;
+      }
+      if (notification.referenciaTipo === "agenda") {
+        navigateSection("appointments");
+        return;
+      }
+      navigateSection("home");
+    },
+    [appointments, navigateSection],
+  );
+
+  const professionalRecord = role === "medico"
+    ? (ownDoctorProfile || doctors.find((doctor) => String(doctor.id) === String(profile.medicoId ?? user.medicoId)))
+    : null;
+
   const closeAccessibility = useCallback(() => {
     navigateSection("home");
     window.requestAnimationFrame(() => {
@@ -487,7 +655,14 @@ export default function CarePortal({ user, role, onLogout, onUserUpdate }) {
 
   return (
     <main className="app-shell care-shell">
-      <TopBar onLogout={onLogout} role={role} user={profile} />
+      <TopBar
+        notificationRefreshKey={notificationRefreshKey}
+        onLogout={onLogout}
+        onNotificationsChanged={refreshNotifications}
+        onOpenNotification={openNotificationTarget}
+        role={role}
+        user={profile}
+      />
       <SectionNavigation
         active={activeSection}
         items={sectionItems}
@@ -502,11 +677,13 @@ export default function CarePortal({ user, role, onLogout, onUserUpdate }) {
           appointments={appointments}
           appointmentsError={appointmentsError}
           appointmentsLoading={appointmentsLoading}
+          appointmentsReloadKey={appointmentsReloadKey}
           clinics={clinics}
           directoryErrors={directoryErrors}
           directoryLoading={directoryLoading}
           doctors={doctors}
           onNavigate={navigateSection}
+          onOpenAppointment={openAppointmentInCalendar}
           role={role}
           specialties={visibleSpecialties}
           user={profile}
@@ -591,15 +768,55 @@ export default function CarePortal({ user, role, onLogout, onUserUpdate }) {
         <AgendaCalendar
           clinics={clinics}
           doctors={doctors}
+          focusAppointment={focusAppointment}
+          onAppointmentsChanged={reloadAppointments}
+          onClearFocusAppointment={() => setFocusAppointment(null)}
           role={role}
+        />
+      )}
+      {activeSection === "requests" && role === "medico" && (
+        <ProfessionalRequestsPanel
+          appointments={appointments}
+          clinics={clinics}
+          doctorId={professionalRecord?.id ?? profile.medicoId ?? user.medicoId}
+          error={appointmentsError}
+          loading={appointmentsLoading}
+          onChanged={reloadAppointments}
+          onOpenAvailability={() => navigateSection("availability")}
+          onOpenInCalendar={openAppointmentInCalendar}
+        />
+      )}
+      {activeSection === "patients" && role === "medico" && (
+        <ProfessionalPatientsPanel onOpenAppointment={openAppointmentInCalendar} />
+      )}
+      {activeSection === "availability" && role === "medico" && (
+        <ProfessionalAvailabilityPanel
+          clinics={professionalRecord?.clinicasDisponiveis || clinics}
+          doctor={professionalRecord}
+          loadError={ownDoctorError || directoryErrors.doctors}
+          loading={ownDoctorLoading || directoryLoading}
+          onOpenCalendar={() => navigateSection("appointments")}
+          onSaved={syncDoctorRecord}
         />
       )}
       {activeSection === "profile" && (
         <ProfilePanel
+          clinics={professionalRecord?.clinicasDisponiveis || clinics}
+          doctorProfile={professionalRecord}
           onDirtyChange={setProfileDirty}
+          onDoctorProfileSave={handleDoctorProfileSave}
+          onOpenAvailability={() => navigateSection("availability")}
           onSave={handleProfileSave}
           role={role}
+          specialties={visibleSpecialties}
           user={profile}
+        />
+      )}
+      {activeSection === "notifications" && role === "medico" && (
+        <ProfessionalNotificationsPanel
+          onNotificationsChanged={refreshNotifications}
+          onOpenNotification={openNotificationTarget}
+          refreshKey={notificationRefreshKey}
         />
       )}
       {activeSection === "accessibility" && (
