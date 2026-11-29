@@ -15,12 +15,12 @@ export function startTriageConversation() {
   });
 }
 
-export function sendTriageMessage(conversationId, message) {
+export function sendTriageMessage(conversationId, message, clientMessageId) {
   return apiRequest(
     `/triagem/conversas/${encodeURIComponent(conversationId)}/mensagens`,
     {
       method: "POST",
-      body: JSON.stringify({ mensagem: message }),
+      body: JSON.stringify({ mensagem: message, clientMessageId }),
     },
   );
 }

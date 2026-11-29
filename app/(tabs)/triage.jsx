@@ -24,6 +24,7 @@ export default function TriageScreen() {
   const [notice, setNotice] = useState("");
   const [bookingId, setBookingId] = useState(null);
   const requestInFlightRef = useRef(false);
+  const pendingMessageRequestRef = useRef({ text: "", id: "" });
   const appointmentRequestIdsRef = useRef(new Map());
 
   const messages = useMemo(
@@ -147,12 +148,25 @@ export default function TriageScreen() {
     setNotice("");
     setSending(true);
     setMessage("");
+    if (pendingMessageRequestRef.current.text !== text) {
+      pendingMessageRequestRef.current = {
+        text,
+        id: createRequestId(),
+      };
+    }
     try {
       const result = await apiRequest(
         `/triagem/conversas/${encodeURIComponent(conversation.id)}/mensagens`,
-        { method: "POST", body: JSON.stringify({ mensagem: text }) },
+        {
+          method: "POST",
+          body: JSON.stringify({
+            mensagem: text,
+            clientMessageId: pendingMessageRequestRef.current.id,
+          }),
+        },
       );
       setConversation(result);
+      pendingMessageRequestRef.current = { text: "", id: "" };
     } catch (requestError) {
       setMessage(text);
       setError(requestError.message);
@@ -212,6 +226,7 @@ export default function TriageScreen() {
         body: JSON.stringify({}),
       });
       setConversation(result);
+      pendingMessageRequestRef.current = { text: "", id: "" };
     } catch (requestError) {
       setError(requestError.message);
     } finally {
@@ -279,7 +294,11 @@ export default function TriageScreen() {
                   returnKeyType="send"
                   value={message}
                 />
-                <ActionButton label="Enviar resposta" loading={sending} onPress={sendMessage} />
+                <ActionButton
+                  label={error ? "Tentar novamente" : "Enviar resposta"}
+                  loading={sending}
+                  onPress={sendMessage}
+                />
               </>
             )}
           </>

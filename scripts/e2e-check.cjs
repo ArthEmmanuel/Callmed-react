@@ -91,6 +91,22 @@ async function main() {
     await login(page, "sabrina@AgendaMed.com");
     await page.waitForURL(/\/paciente$/, { timeout: 15_000 });
 
+    await page.locator('[data-section-id="triage"]').click();
+    await page.getByRole("button", { name: "Iniciar pré-triagem" }).click();
+    const triageInput = page.getByLabel("Sua resposta");
+    await triageInput.fill(
+      "Estou procurando acompanhamento para um problema no coração.",
+    );
+    await page.getByRole("button", { name: "Enviar resposta" }).click();
+    await page
+      .locator(".triage-messages .from-user p")
+      .filter({ hasText: "Estou procurando acompanhamento" })
+      .waitFor({ state: "visible", timeout: 15_000 });
+    await page
+      .locator(".triage-messages .from-assistant")
+      .last()
+      .waitFor({ state: "visible", timeout: 15_000 });
+
     await page
       .getByRole("button", { name: "Matchmaking", exact: true })
       .click();

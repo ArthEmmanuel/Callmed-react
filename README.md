@@ -78,8 +78,9 @@ e build com EAS.
 
 O aplicativo oferece cadastro/login de pacientes e médicos, sessão armazenada
 no SecureStore, perfil, matchmaking, pré-triagem conversacional do backend,
-agendamento e cancelamento. A pré-triagem atual é baseada em regras, não em um
-modelo de IA externo; não são necessárias chaves de IA no aplicativo.
+agendamento e cancelamento. A conversa pode usar regras locais ou a resposta
+dinâmica da OpenAI configurada no backend; a interface nunca chama o provedor
+nem armazena uma chave de IA.
 
 No Railway, configure `CORS_ORIGINS` com a origem HTTPS exata do Netlify, sem
 caminho nem barra final. Configure também `MONGO_URI` e mantenha `SECRET_KEY`

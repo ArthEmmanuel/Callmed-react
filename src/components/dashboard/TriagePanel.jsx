@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { getTriageConversations, sendTriageMessage, startTriageConversation } from "../../services/triage.js";
 import Button from "../ui/Button.jsx";
 import Feedback from "../ui/Feedback.jsx";
+import { createRequestId } from "../../utils/requestId.js";
 
 const TERMINAL_STATES = new Set(["urgent_referral", "pending_matchmaking", "completed"]);
 
@@ -15,6 +16,7 @@ export default function TriagePanel({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const requestInFlightRef = useRef(false);
+  const pendingMessageRequestRef = useRef({ text: "", id: "" });
 
   useEffect(() => {
     let active = true;
@@ -41,6 +43,7 @@ export default function TriagePanel({
     try {
       setConversation(await startTriageConversation());
       setMessage("");
+      pendingMessageRequestRef.current = { text: "", id: "" };
     } catch (requestError) {
       setError(requestError.message);
     } finally {
@@ -59,10 +62,22 @@ export default function TriagePanel({
     requestInFlightRef.current = true;
     setError("");
     setBusy(true);
+    const messageText = message.trim();
+    if (pendingMessageRequestRef.current.text !== messageText) {
+      pendingMessageRequestRef.current = {
+        text: messageText,
+        id: createRequestId(),
+      };
+    }
     try {
-      const updated = await sendTriageMessage(conversation.id, message.trim());
+      const updated = await sendTriageMessage(
+        conversation.id,
+        messageText,
+        pendingMessageRequestRef.current.id,
+      );
       setConversation(updated);
       setMessage("");
+      pendingMessageRequestRef.current = { text: "", id: "" };
     } catch (requestError) {
       setError(requestError.message);
     } finally {
@@ -165,8 +180,15 @@ export default function TriagePanel({
                   value={message}
                 />
               </label>
-              <Button disabled={busy || !message.trim()} type="submit">
-                {busy ? "Enviando..." : "Enviar resposta"}
+              <Button
+                disabled={busy || !message.trim()}
+                type="submit"
+              >
+                {busy
+                  ? "Enviando..."
+                  : error
+                    ? "Tentar novamente"
+                    : "Enviar resposta"}
               </Button>
             </form>
           ) : (
