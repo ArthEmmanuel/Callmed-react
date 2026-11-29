@@ -7,6 +7,7 @@ const reactDir = path.resolve(__dirname, "..");
 const backendDir = path.resolve(reactDir, "../CallMed-backend");
 const nodeDir = "C:\\Program Files\\nodejs";
 const npmCommand = path.join(nodeDir, "npm.cmd");
+let currentStage = "initialization";
 
 function start(command, args, options) {
   const child = spawn(command, args, {
@@ -209,6 +210,7 @@ async function main() {
 
     const doctorContext = await browser.newContext();
     const doctorPage = await doctorContext.newPage();
+    currentStage = "doctor login";
     await login(doctorPage, "altemar@clinica.com");
     await doctorPage.waitForURL(/\/profissional$/, { timeout: 15_000 });
     await doctorPage.waitForFunction(
@@ -241,8 +243,40 @@ async function main() {
     }
     await doctorContext.close();
 
+    const legacyContext = await browser.newContext();
+    let unavailableCurrentProfileCalls = 0;
+    await legacyContext.route("**/api/auth/me", async (route) => {
+      unavailableCurrentProfileCalls += 1;
+      await route.fulfill({
+        status: 404,
+        contentType: "application/json",
+        body: JSON.stringify({ erro: "Rota de sessão ainda não implantada" }),
+      });
+    });
+    const legacyPage = await legacyContext.newPage();
+    currentStage = "legacy endpoint fallback login";
+    await login(legacyPage, "altemar@clinica.com");
+    await legacyPage.waitForURL(/\/profissional$/, { timeout: 15_000 });
+    await legacyPage.waitForFunction(
+      () => Boolean(document.querySelector(".care-shell")),
+      null,
+      { timeout: 15_000 },
+    );
+    currentStage = "legacy endpoint fallback session restore";
+    await legacyPage.reload();
+    await legacyPage.waitForFunction(
+      () => Boolean(document.querySelector(".care-shell")),
+      null,
+      { timeout: 15_000 },
+    );
+    if (unavailableCurrentProfileCalls < 2) {
+      throw new Error("A compatibilidade com o endpoint legado não foi exercitada.");
+    }
+    await legacyContext.close();
+
     const adminContext = await browser.newContext();
     const adminPage = await adminContext.newPage();
+    currentStage = "admin login";
     await login(adminPage, "admin@AgendaMed.com");
     await adminPage.waitForURL(/\/admin$/, { timeout: 15_000 });
     await adminPage
@@ -290,6 +324,6 @@ async function main() {
 }
 
 main().catch((error) => {
-  console.error(`E2E falhou: ${error.message}`);
+  console.error(`E2E falhou em ${currentStage}: ${error.message}`);
   process.exitCode = 1;
 });

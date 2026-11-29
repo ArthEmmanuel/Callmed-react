@@ -49,10 +49,16 @@ export async function apiRequest(path, options = {}) {
       clearSession();
       window.dispatchEvent(new Event("callmed:unauthorized"));
     }
-    throw new Error(data?.erro || "Sessão expirada. Entre novamente.");
+    const error = new Error(data?.erro || "Sessão expirada. Entre novamente.");
+    error.status = response.status;
+    throw error;
   }
   if (!response.ok) {
-    throw new Error(data?.erro || "Não foi possível concluir a solicitação.");
+    const error = new Error(
+      data?.erro || "Não foi possível concluir a solicitação.",
+    );
+    error.status = response.status;
+    throw error;
   }
   return data;
 }

@@ -13,8 +13,13 @@ export function getStoredUser() {
   }
 }
 
-export async function getCurrentProfile() {
-  return apiRequest("/auth/me");
+export async function getCurrentProfile(legacyUserId) {
+  try {
+    return await apiRequest("/auth/me");
+  } catch (error) {
+    if (error.status !== 404 || legacyUserId == null) throw error;
+    return apiRequest(`/perfil/${encodeURIComponent(legacyUserId)}`);
+  }
 }
 
 export async function authenticate(email, password, apiBaseUrl, demoRole) {
@@ -28,8 +33,8 @@ export async function authenticate(email, password, apiBaseUrl, demoRole) {
       body: JSON.stringify(demoRole ? {} : { email, senha: password }),
       ...(apiBaseUrl ? { apiBaseUrl } : {}),
     });
-    saveSession(result, apiBaseUrl);
-    const profile = await getCurrentProfile();
+    const user = saveSession(result, apiBaseUrl);
+    const profile = await getCurrentProfile(user.id);
     localStorage.setItem("callmed_user", JSON.stringify(profile));
     return profile;
   } catch (error) {

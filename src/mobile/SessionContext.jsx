@@ -3,6 +3,7 @@ import { DeviceEventEmitter } from "react-native";
 import {
   apiRequest,
   clearSession,
+  getCurrentProfile,
   getStoredSession,
   saveUserProfile,
   saveSession,
@@ -25,7 +26,7 @@ export function SessionProvider({ children }) {
     getStoredSession()
       .then(async (stored) => {
         if (!stored?.token) return;
-        const profile = await apiRequest("/auth/me");
+        const profile = await getCurrentProfile(stored.user?.id);
         if (active) {
           await saveUserProfile(profile);
           setUser(profile);
@@ -55,7 +56,7 @@ export function SessionProvider({ children }) {
     });
     await saveSession(result);
     try {
-      const profile = await apiRequest("/auth/me");
+      const profile = await getCurrentProfile(result.usuario?.id);
       await saveUserProfile(profile);
       setUser(profile);
       DeviceEventEmitter.emit(

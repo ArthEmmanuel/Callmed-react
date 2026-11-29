@@ -117,8 +117,15 @@ export default function App() {
       return undefined;
     }
 
+    let legacyUserId = null;
+    try {
+      legacyUserId = JSON.parse(
+        localStorage.getItem("callmed_user") || "null",
+      )?.id;
+    } catch {}
+
     let active = true;
-    getCurrentProfile()
+    getCurrentProfile(legacyUserId)
       .then((profile) => {
         if (active) {
           localStorage.setItem("callmed_user", JSON.stringify(profile));

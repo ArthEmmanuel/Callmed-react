@@ -45,10 +45,16 @@ export async function apiRequest(path, options = {}) {
   if (response.status === 401) {
     await clearSession();
     DeviceEventEmitter.emit("callmed:unauthorized");
-    throw new Error(data?.erro || "Sessão expirada. Entre novamente.");
+    const error = new Error(data?.erro || "Sessão expirada. Entre novamente.");
+    error.status = response.status;
+    throw error;
   }
   if (!response.ok) {
-    throw new Error(data?.erro || "Não foi possível concluir a solicitação.");
+    const error = new Error(
+      data?.erro || "Não foi possível concluir a solicitação.",
+    );
+    error.status = response.status;
+    throw error;
   }
   return data;
 }
@@ -78,6 +84,15 @@ export async function getStoredSession() {
 export async function saveUserProfile(user) {
   if (!user || typeof user !== "object") return;
   await SecureStore.setItemAsync(USER_KEY, JSON.stringify(user));
+}
+
+export async function getCurrentProfile(legacyUserId) {
+  try {
+    return await apiRequest("/auth/me");
+  } catch (error) {
+    if (error.status !== 404 || legacyUserId == null) throw error;
+    return apiRequest(`/perfil/${encodeURIComponent(legacyUserId)}`);
+  }
 }
 
 export async function clearSession() {
