@@ -6,3 +6,6 @@ dist-mobile/
 .env.*
 !.env.example
 !.env.mobile.example
+
+# Local Netlify folder
+.netlify
