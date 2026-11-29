@@ -60,6 +60,7 @@ export default function MatchmakingPanel({
   const [favoriteBusyId, setFavoriteBusyId] = useState(null);
   const [favoriteError, setFavoriteError] = useState("");
   const [favoriteNotice, setFavoriteNotice] = useState("");
+  const [locationError, setLocationError] = useState("");
   const [favoriteSettingsReady, setFavoriteSettingsReady] = useState(false);
   const [favoritesReload, setFavoritesReload] = useState(0);
   const [comparisonIds, setComparisonIds] = useState([]);
@@ -195,12 +196,12 @@ export default function MatchmakingPanel({
 
   function requestCurrentLocation() {
     if (!navigator.geolocation) {
-      setMatchError(
+      setLocationError(
         "Este navegador não oferece localização. Informe cidade ou bairro manualmente.",
       );
       return;
     }
-    setMatchError("");
+    setLocationError("");
     navigator.geolocation.getCurrentPosition(
       (position) => {
         setPatientCoordinates({
@@ -211,7 +212,7 @@ export default function MatchmakingPanel({
         onCriteriaChange();
       },
       () => {
-        setMatchError(
+        setLocationError(
           "Não foi possível acessar a localização. Você pode informar cidade ou bairro manualmente.",
         );
       },
@@ -451,7 +452,7 @@ export default function MatchmakingPanel({
             </select>
           </label>
         ) : (
-          <>
+          <div className="match-form-fields">
             <label>
               Médico ou profissional <span className="optional">(opcional)</span>
               <input
@@ -553,15 +554,6 @@ export default function MatchmakingPanel({
                 Somente profissionais desta preferência
               </label>
             )}
-            <Button
-              onClick={requestCurrentLocation}
-              type="button"
-              variant="quiet-light"
-            >
-              {patientCoordinates
-                ? "Localização atual autorizada"
-                : "Usar localização atual"}
-            </Button>
             <label>
               Modalidade <span className="optional">(opcional)</span>
               <select
@@ -605,7 +597,7 @@ export default function MatchmakingPanel({
                 <option value="nome">Nome</option>
               </select>
             </label>
-          </>
+          </div>
         )}
         {triageMode && selectedReason && (
           <p className="doctor-match-reason">{selectedReason}</p>
@@ -615,36 +607,53 @@ export default function MatchmakingPanel({
             Relato confirmado na pré-triagem: {need}
           </p>
         )}
-        <Button
-          disabled={
-            matchBusy ||
-            (triageMode &&
-              (!selectedSpecialty || triageSpecialties.length === 0)) ||
-            (!triageMode && !hasManualFilter)
-          }
-          type="submit"
-        >
-          {matchBusy
-            ? "Buscando..."
-            : triageMode
-              ? "Buscar nesta especialidade"
-              : "Encontrar profissionais"}
-        </Button>
-        {!triageMode && (
+        <div className="match-form-actions">
           <Button
             disabled={
               matchBusy ||
-              (!hasManualFilter && sortBy === "relevance")
+              (triageMode &&
+                (!selectedSpecialty || triageSpecialties.length === 0)) ||
+              (!triageMode && !hasManualFilter)
             }
-            onClick={onClearFilters}
-            type="button"
-            variant="quiet-light"
+            type="submit"
           >
-            Limpar filtros
+            {matchBusy
+              ? "Buscando..."
+              : triageMode
+                ? "Buscar nesta especialidade"
+                : "Encontrar profissionais"}
           </Button>
-        )}
+          {!triageMode && (
+            <>
+              <Button
+                onClick={requestCurrentLocation}
+                type="button"
+                variant="quiet-light"
+              >
+                {patientCoordinates
+                  ? "Localização atual autorizada"
+                  : "Usar localização atual"}
+              </Button>
+              <Button
+                disabled={
+                  matchBusy ||
+                  (!hasManualFilter && sortBy === "relevance")
+                }
+                onClick={() => {
+                  setLocationError("");
+                  onClearFilters();
+                }}
+                type="button"
+                variant="quiet-light"
+              >
+                Limpar filtros
+              </Button>
+            </>
+          )}
+        </div>
       </form>
 
+      <Feedback kind="error">{locationError}</Feedback>
       <Feedback kind="error">{matchError}</Feedback>
       <Feedback>{matchMessage}</Feedback>
       <Feedback kind="error">{favoriteError}</Feedback>

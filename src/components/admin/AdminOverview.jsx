@@ -139,7 +139,10 @@ export default function AdminOverview({ data, onNavigate }) {
                   <div className="admin-chart-bar-track">
                     <span
                       style={{
-                        height: `${Math.max((item.count / maxMonthly) * 100, item.count ? 8 : 0)}%`,
+                        height: item.count
+                          ? `${Math.max((item.count / maxMonthly) * 100, 10)}%`
+                          : "4px",
+                        opacity: item.count ? 1 : 0.25,
                       }}
                     />
                   </div>
@@ -190,7 +193,7 @@ export default function AdminOverview({ data, onNavigate }) {
 
       <section className="admin-quick-links">
         {[
-          ["users", "Usuários", data.users.length],
+          ["appointments", "Agendamentos", data.appointments.length],
           ["clinics", "Clínicas", data.clinics.length],
           ["specialties", "Especialidades", data.specialties.length],
         ].map(([section, label, count]) => (

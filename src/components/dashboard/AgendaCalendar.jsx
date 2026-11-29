@@ -399,22 +399,31 @@ export default function AgendaCalendar({
     setSelectedDate(new Date());
   }
 
+  function capitalizeFirst(text) {
+    if (!text) return "";
+    return text.charAt(0).toUpperCase() + text.slice(1);
+  }
+
   function periodLabel() {
     if (customStart && customEnd && customEnd >= customStart) {
       return `${fromISO(customStart).toLocaleDateString("pt-BR")} — ${fromISO(customEnd).toLocaleDateString("pt-BR")}`;
     }
     if (view === "month") {
-      return selectedDate.toLocaleDateString("pt-BR", {
-        month: "long",
-        year: "numeric",
-      });
+      return capitalizeFirst(
+        selectedDate.toLocaleDateString("pt-BR", {
+          month: "long",
+          year: "numeric",
+        }),
+      );
     }
     if (view === "day") {
-      return selectedDate.toLocaleDateString("pt-BR", {
-        weekday: "long",
-        day: "2-digit",
-        month: "long",
-      });
+      return capitalizeFirst(
+        selectedDate.toLocaleDateString("pt-BR", {
+          weekday: "long",
+          day: "2-digit",
+          month: "long",
+        }),
+      );
     }
     return `${fromISO(period.start).toLocaleDateString("pt-BR")} — ${fromISO(period.end).toLocaleDateString("pt-BR")}`;
   }

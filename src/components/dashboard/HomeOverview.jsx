@@ -31,7 +31,7 @@ export default function HomeOverview({
   const nextAppointment = appointments
     .filter((appointment) => {
       const date = getAppointmentDate(appointment.data);
-      return date && date >= today && !/cancelad/i.test(appointment.status || "");
+      return date && date >= today && !/cancelad|recusad|concluid/i.test(appointment.status || "");
     })
     .sort((left, right) =>
       `${left.data} ${left.hora}`.localeCompare(
@@ -190,6 +190,15 @@ export default function HomeOverview({
                 {role === "paciente"
                   ? nextAppointment.medicoNome || "Profissional"
                   : nextAppointment.pacienteNome || "Paciente"}
+              </p>
+              <p className="next-appointment-status">
+                <span className="status-pill">
+                  {/pendente|agendad/i.test(nextAppointment.status || "")
+                    ? "Solicitação pendente"
+                    : /confirmad/i.test(nextAppointment.status || "")
+                      ? "Consulta confirmada"
+                      : nextAppointment.status || "Agendado"}
+                </span>
               </p>
               <Button
                 onClick={() => onNavigate("appointments")}
