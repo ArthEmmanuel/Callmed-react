@@ -8,14 +8,26 @@ import { userRole } from "../src/utils/user.js";
 
 export default function LoginScreen() {
   const router = useRouter();
-  const { user, login } = useSession();
+  const { user, login, logout } = useSession();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
+  const currentRole = user ? userRole(user) : null;
+  if (user && currentRole) {
+    return <Redirect href={currentRole === "admin" ? "/admin" : "/(tabs)"} />;
+  }
+
   if (user) {
-    return <Redirect href={userRole(user) === "admin" ? "/admin" : "/(tabs)"} />;
+    return (
+      <Page>
+        <Notice error>
+          Não foi possível identificar o perfil desta conta. Entre novamente ou fale com o suporte.
+        </Notice>
+        <ActionButton label="Sair da conta" onPress={logout} secondary />
+      </Page>
+    );
   }
 
   async function submit() {
@@ -27,7 +39,15 @@ export default function LoginScreen() {
     setBusy(true);
     try {
       const authenticatedUser = await login(email, password);
-      router.replace(userRole(authenticatedUser) === "admin" ? "/admin" : "/(tabs)");
+      const authenticatedRole = userRole(authenticatedUser);
+      if (!authenticatedRole) {
+        setError(
+          "Não foi possível identificar o perfil desta conta. Entre em contato com o suporte.",
+        );
+        await logout();
+        return;
+      }
+      router.replace(authenticatedRole === "admin" ? "/admin" : "/(tabs)");
     } catch (requestError) {
       setError(requestError.message);
     } finally {

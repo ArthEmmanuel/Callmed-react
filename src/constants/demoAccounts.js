@@ -1,9 +1,6 @@
-const apiUrl = (
-  import.meta.env.VITE_API_URL ||
-  (import.meta.env.DEV
-    ? "http://127.0.0.1:5000/api"
-    : "https://callmed-backend.up.railway.app/api")
-).replace(/\/+$/, "");
+import { API_URL } from "../api.js";
+
+const apiUrl = API_URL;
 
 function isLoopback(hostname) {
   return ["localhost", "127.0.0.1", "::1"].includes(hostname);

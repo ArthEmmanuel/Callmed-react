@@ -17,6 +17,7 @@ import {
 import {
   authenticate,
   getCurrentProfile,
+  getStoredUser,
   logout,
   registerAccount,
 } from "./services/auth.js";
@@ -132,11 +133,23 @@ export default function App() {
           setSession({ user: profile });
         }
       })
-      .catch(() => {
-        if (active) {
-          logout();
-          setAuthNotice("Não foi possível validar sua sessão. Entre novamente.");
+      .catch((error) => {
+        if (!active) return;
+        const storedUser = getStoredUser();
+        const transient =
+          error?.code === "API_CONNECTION_ERROR" ||
+          error?.code === "API_TIMEOUT";
+        if (storedUser && transient) {
+          setSession({ user: storedUser });
+          setAuthNotice(
+            "Não foi possível validar sua sessão agora. Exibindo os dados salvos; tente novamente em instantes.",
+          );
+          return;
         }
+        logout();
+        setAuthNotice(
+          error?.message || "Não foi possível validar sua sessão. Entre novamente.",
+        );
       })
       .finally(() => {
         if (active) setBooting(false);

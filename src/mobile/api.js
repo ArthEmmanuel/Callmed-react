@@ -1,12 +1,16 @@
 import * as SecureStore from "expo-secure-store";
 import { DeviceEventEmitter } from "react-native";
+import {
+  MOBILE_LOCAL_API_URL,
+  PRODUCTION_API_URL,
+  apiHost,
+  resolveApiUrl,
+} from "../config/apiUrl.js";
 
-const API_URL = (
-  process.env.EXPO_PUBLIC_API_URL ||
-  (__DEV__
-    ? "http://10.0.2.2:5000/api"
-    : "https://callmed-backend.up.railway.app/api")
-).replace(/\/+$/, "");
+const API_URL = resolveApiUrl(
+  process.env.EXPO_PUBLIC_API_URL,
+  __DEV__ ? MOBILE_LOCAL_API_URL : PRODUCTION_API_URL,
+);
 const TOKEN_KEY = "callmed_token";
 const USER_KEY = "callmed_user";
 const API_TIMEOUT_MS = 15000;
@@ -31,11 +35,20 @@ export async function apiRequest(path, options = {}) {
     });
   } catch (error) {
     if (error?.name === "AbortError") {
-      throw new Error("A API demorou para responder. Tente novamente.");
+      const timeoutError = new Error("A API demorou para responder. Tente novamente.");
+      timeoutError.code = "API_TIMEOUT";
+      timeoutError.apiUrl = API_URL;
+      timeoutError.cause = error;
+      throw timeoutError;
     }
-    throw new Error(
-      "Não foi possível conectar à API. Verifique a URL do backend e a conexão de rede.",
+    const host = apiHost(API_URL);
+    const connectionError = new Error(
+      `Não foi possível conectar à API${host ? ` (${host})` : ""}. Verifique a URL do backend e a conexão de rede.`,
     );
+    connectionError.code = "API_CONNECTION_ERROR";
+    connectionError.apiUrl = API_URL;
+    connectionError.cause = error;
+    throw connectionError;
   } finally {
     clearTimeout(timeout);
   }
@@ -47,6 +60,7 @@ export async function apiRequest(path, options = {}) {
     DeviceEventEmitter.emit("callmed:unauthorized");
     const error = new Error(data?.erro || "Sessão expirada. Entre novamente.");
     error.status = response.status;
+    error.code = "API_AUTH_ERROR";
     throw error;
   }
   if (!response.ok) {
@@ -54,6 +68,7 @@ export async function apiRequest(path, options = {}) {
       data?.erro || "Não foi possível concluir a solicitação.",
     );
     error.status = response.status;
+    error.code = response.status === 404 ? "API_NOT_FOUND" : "API_ERROR";
     throw error;
   }
   return data;

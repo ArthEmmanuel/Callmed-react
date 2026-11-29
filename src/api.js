@@ -1,10 +1,15 @@
-const API_URL = (
-  import.meta.env.VITE_API_URL ||
-  (import.meta.env.DEV
-    ? "http://127.0.0.1:5000/api"
-    : "https://callmed-backend.up.railway.app/api")
-).replace(/\/+$/, "");
-const API_URL_STORAGE_KEY = "callmed_api_url";
+import {
+  LOCAL_API_URL,
+  PRODUCTION_API_URL,
+  apiHost,
+  resolveApiUrl,
+} from "./config/apiUrl.js";
+
+export const API_URL = resolveApiUrl(
+  import.meta.env.VITE_API_URL,
+  import.meta.env.DEV ? LOCAL_API_URL : PRODUCTION_API_URL,
+);
+const LEGACY_API_URL_STORAGE_KEY = "callmed_api_url";
 const DEMO_SESSION_STORAGE_KEY = "callmed_demo_session";
 const API_TIMEOUT_MS = 15000;
 
@@ -21,11 +26,10 @@ export async function apiRequest(path, options = {}) {
   }
 
   let response;
+  const activeApiUrl = apiBaseUrl || API_URL;
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), API_TIMEOUT_MS);
   try {
-    const activeApiUrl =
-      apiBaseUrl || localStorage.getItem(API_URL_STORAGE_KEY) || API_URL;
     response = await fetch(`${activeApiUrl}${path}`, {
       ...requestOptions,
       headers,
@@ -38,12 +42,17 @@ export async function apiRequest(path, options = {}) {
         "A API demorou para responder. Tente novamente.",
       );
       timeoutError.code = "API_TIMEOUT";
+      timeoutError.apiUrl = activeApiUrl;
+      timeoutError.cause = error;
       throw timeoutError;
     }
+    const host = apiHost(activeApiUrl);
     const connectionError = new Error(
-      "Não foi possível conectar à API. Verifique a URL do backend e sua conexão.",
+      `Não foi possível conectar à API${host ? ` (${host})` : ""}. Verifique a URL do backend e sua conexão.`,
     );
     connectionError.code = "API_CONNECTION_ERROR";
+    connectionError.apiUrl = activeApiUrl;
+    connectionError.cause = error;
     throw connectionError;
   } finally {
     clearTimeout(timeout);
@@ -84,23 +93,21 @@ export async function apiRequest(path, options = {}) {
   return data;
 }
 
-export function saveSession(result, apiBaseUrl) {
+export function saveSession(result) {
   if (!result?.token || !result?.usuario) {
     throw new Error("A API não retornou os dados necessários para iniciar a sessão.");
   }
   localStorage.setItem("callmed_token", result.token);
   localStorage.setItem("callmed_user", JSON.stringify(result.usuario));
-  if (apiBaseUrl) {
-    localStorage.setItem(API_URL_STORAGE_KEY, apiBaseUrl);
-  } else {
-    localStorage.removeItem(API_URL_STORAGE_KEY);
-  }
+  // A URL da API é configurada no build; nunca persistir um override antigo
+  // que poderia sobreviver a um novo deploy e apontar para backend obsoleto.
+  localStorage.removeItem(LEGACY_API_URL_STORAGE_KEY);
   return result.usuario;
 }
 
 export function clearSession() {
   localStorage.removeItem("callmed_token");
   localStorage.removeItem("callmed_user");
-  localStorage.removeItem(API_URL_STORAGE_KEY);
+  localStorage.removeItem(LEGACY_API_URL_STORAGE_KEY);
   localStorage.removeItem(DEMO_SESSION_STORAGE_KEY);
 }

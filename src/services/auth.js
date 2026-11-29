@@ -22,6 +22,12 @@ export async function getCurrentProfile(legacyUserId) {
   }
 }
 
+const PROFILE_RETRY_CODES = new Set([
+  "API_CONNECTION_ERROR",
+  "API_TIMEOUT",
+  "API_NOT_FOUND",
+]);
+
 export async function authenticate(email, password, apiBaseUrl, demoRole) {
   clearSession();
   try {
@@ -33,8 +39,16 @@ export async function authenticate(email, password, apiBaseUrl, demoRole) {
       body: JSON.stringify(demoRole ? {} : { email, senha: password }),
       ...(apiBaseUrl ? { apiBaseUrl } : {}),
     });
-    const user = saveSession(result, apiBaseUrl);
-    const profile = await getCurrentProfile(user.id);
+    const user = saveSession(result);
+
+    let profile = user;
+    try {
+      profile = (await getCurrentProfile(user.id)) || user;
+    } catch (error) {
+      // O login já devolveu um usuário válido. Falhas transitórias na consulta
+      // de perfil não devem desfazer uma autenticação bem-sucedida.
+      if (!PROFILE_RETRY_CODES.has(error.code)) throw error;
+    }
     localStorage.setItem("callmed_user", JSON.stringify(profile));
     return profile;
   } catch (error) {

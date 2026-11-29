@@ -36,7 +36,16 @@ export function SessionProvider({ children }) {
           );
         }
       })
-      .catch(async () => {
+      .catch(async (error) => {
+        if (!active) return;
+        const stored = await getStoredSession();
+        const transient =
+          error?.code === "API_CONNECTION_ERROR" ||
+          error?.code === "API_TIMEOUT";
+        if (stored?.user && transient) {
+          setUser(stored.user);
+          return;
+        }
         await clearSession();
       })
       .finally(() => {
@@ -55,19 +64,26 @@ export function SessionProvider({ children }) {
       body: JSON.stringify({ email: email.trim(), senha: password }),
     });
     await saveSession(result);
+    let profile = result.usuario;
     try {
-      const profile = await getCurrentProfile(result.usuario?.id);
-      await saveUserProfile(profile);
-      setUser(profile);
-      DeviceEventEmitter.emit(
-        "callmed:accessibility-account",
-        profile.usuarioId || profile.id,
-      );
-      return profile;
+      profile = (await getCurrentProfile(result.usuario?.id)) || profile;
     } catch (error) {
-      await clearSession();
-      throw error;
+      const retryable =
+        error?.code === "API_CONNECTION_ERROR" ||
+        error?.code === "API_TIMEOUT" ||
+        error?.code === "API_NOT_FOUND";
+      if (!retryable) {
+        await clearSession();
+        throw error;
+      }
     }
+    await saveUserProfile(profile);
+    setUser(profile);
+    DeviceEventEmitter.emit(
+      "callmed:accessibility-account",
+      profile.usuarioId || profile.id,
+    );
+    return profile;
   }
 
   async function register(payload) {

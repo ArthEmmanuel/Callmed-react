@@ -36,8 +36,10 @@ npm run dev
 ```
 
 Abra `http://localhost:5173`. `VITE_API_URL` deve apontar para a API com o
-sufixo `/api`; o valor de exemplo aponta para `http://127.0.0.1:5000/api`.
-Localmente, os três botões de demonstração usam o servidor `run_demo.py`.
+sufixo `/api`. O `.env.example` usa a URL de produção do serviço Railway; para
+desenvolvimento local com `run_demo.py`, configure `VITE_API_URL=http://127.0.0.1:5000/api`.
+O host antigo `callmed-backend.up.railway.app` pertence a outra aplicação e é
+ignorado pelo frontend, mesmo que apareça em uma variável de build obsoleta.
 
 No site publicado, os três botões autenticam na mesma API e no mesmo MongoDB
 configurados para o projeto. Ative `DEMO_LOGIN_ENABLED=true` no serviço
@@ -50,9 +52,13 @@ administrador; mantenha a opção desativada se o banco contiver dados reais.
 
 Conecte este repositório ao Netlify. O `netlify.toml` configura `npm run build`,
 a pasta `dist` e o fallback para rotas do React. Configure a variável de build
-`VITE_API_URL` com a URL HTTPS da API Railway, terminada em `/api`. Não é
-necessária uma URL de API separada para as contas de demonstração. O backend
-deve permitir a origem pública do Netlify em `CORS_ORIGINS`.
+`VITE_API_URL` com a URL HTTPS do serviço Railway `CallMed-backend`, terminada em
+`/api` (atualmente `https://callmed-backend-production-9eac826b.up.railway.app/api`).
+Se o Netlify ainda estiver com a URL antiga `callmed-backend.up.railway.app`,
+atualize-a: esse domínio serve outra API e o código ignora esse valor para não
+repetir a falha de conexão. Não é necessária uma URL de API separada para as
+contas de demonstração. O backend deve permitir a origem pública do Netlify em
+`CORS_ORIGINS`.
 
 ## Aplicativo Android/iOS com Expo
 
