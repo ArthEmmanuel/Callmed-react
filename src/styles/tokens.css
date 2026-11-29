@@ -16,8 +16,13 @@
   --primary-soft: rgba(81, 64, 232, 0.08);
   --paper: #fff;
   --surface-control: #f9faff;
+  --surface-nav: rgba(255, 255, 255, .94);
   --surface-triage: #fbfcff;
   --surface-triage-message: #fff;
+  --border-nav: rgba(220, 231, 251, .9);
+  --nav-ink: #555d7c;
+  --nav-hover: #f5f4ff;
+  --nav-active-border: rgba(81, 64, 232, .14);
   --red: #b4314c;
   --success: #16a879;
   --success-ink: #147253;
