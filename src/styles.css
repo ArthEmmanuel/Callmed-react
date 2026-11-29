@@ -779,7 +779,7 @@ a { color: inherit; text-decoration: none; }
   border: 1px solid var(--line);
   border-radius: var(--radius-panel);
   padding: var(--space-4);
-  background: #fbfcff;
+  background: var(--surface-triage);
 }
 .triage-chat-header {
   display: flex;
@@ -812,13 +812,15 @@ a { color: inherit; text-decoration: none; }
   padding: var(--space-2) 2px;
 }
 .triage-engine-note { margin: 2px 0 0; color: var(--muted); font-size: .76rem; }
-.triage-message { max-width: min(680px, 88%); border-radius: 16px; padding: 12px 15px; box-shadow: 0 2px 8px rgba(59, 80, 145, .06); }
+.triage-message { max-width: min(680px, 88%); border-radius: 16px; padding: 12px 15px; box-shadow: 0 2px 8px var(--shadow-triage-message); }
 .triage-message strong { font-size: .74rem; opacity: .88; }
 .triage-message p { margin: 5px 0 0; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
-.from-assistant { justify-self: start; border: 1px solid var(--line); color: var(--ink); background: #fff; }
+.from-assistant { justify-self: start; border: 1px solid var(--line); color: var(--ink); background: var(--surface-triage-message); }
 .from-user { justify-self: end; color: #fff; background: var(--gradient-action); }
 .triage-typing p { color: var(--muted); font-style: italic; }
 .triage-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: var(--space-3); }
+.triage-form label { color: var(--ink); }
+.triage-form textarea::placeholder { color: var(--muted); }
 .triage-form .button { min-width: 165px; }
 .loading-inline { margin: var(--space-4) 0; color: var(--muted); font-size: .88rem; }
 
@@ -1062,12 +1064,15 @@ html[data-theme="dark"] {
   --primary-soft: rgba(165, 154, 255, .16);
   --paper: #20263a;
   --surface-control: #292f45;
+  --surface-triage: #1a1f30;
+  --surface-triage-message: #2b324a;
   --red: #ff9aab;
   --success: #66d8b0;
   --success-ink: #a5f0d0;
   --success-soft: #1d423a;
   --warning: #ffcf69;
   --shadow: rgba(0, 0, 0, .28);
+  --shadow-triage-message: rgba(0, 0, 0, .38);
   --gradient-page: linear-gradient(180deg, #141827 0%, #1b2032 100%);
   --gradient-action: linear-gradient(105deg, #6558d9, #7954d9);
   --gradient-action-hover: linear-gradient(105deg, #7569e8, #8963e8);
@@ -1124,6 +1129,7 @@ html[data-theme="dark"] .admin-filters select,
 html[data-theme="dark"] .admin-form-grid input,
 html[data-theme="dark"] .admin-form-grid select,
 html[data-theme="dark"] .admin-form-grid textarea,
+html[data-theme="dark"] .triage-form textarea,
 html[data-theme="dark"] .accessibility-control select {
   color: var(--ink);
   border-color: var(--line-control);

@@ -16,12 +16,15 @@
   --primary-soft: rgba(81, 64, 232, 0.08);
   --paper: #fff;
   --surface-control: #f9faff;
+  --surface-triage: #fbfcff;
+  --surface-triage-message: #fff;
   --red: #b4314c;
   --success: #16a879;
   --success-ink: #147253;
   --success-soft: #d9f4e9;
   --warning: #f0b429;
   --shadow: rgba(59, 80, 145, 0.1);
+  --shadow-triage-message: rgba(59, 80, 145, 0.06);
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
