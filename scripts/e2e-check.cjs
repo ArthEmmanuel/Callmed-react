@@ -211,6 +211,34 @@ async function main() {
     const doctorPage = await doctorContext.newPage();
     await login(doctorPage, "altemar@clinica.com");
     await doctorPage.waitForURL(/\/profissional$/, { timeout: 15_000 });
+    await doctorPage.waitForFunction(
+      () => Boolean(document.querySelector(".care-shell")),
+      null,
+      { timeout: 15_000 },
+    );
+    await doctorPage.evaluate(() => {
+      const user = JSON.parse(localStorage.getItem("callmed_user") || "{}");
+      localStorage.setItem(
+        "callmed_user",
+        JSON.stringify({ ...user, id: "stale-id", tipo: "unrecognized" }),
+      );
+    });
+    await doctorPage.reload();
+    await doctorPage.waitForFunction(
+      () => Boolean(document.querySelector(".care-shell")),
+      null,
+      { timeout: 15_000 },
+    );
+    const recoveredDoctor = await doctorPage.evaluate(() =>
+      JSON.parse(localStorage.getItem("callmed_user") || "{}"),
+    );
+    if (
+      recoveredDoctor.papel !== "medico" ||
+      recoveredDoctor.medicoId !== 2 ||
+      recoveredDoctor.id !== 2
+    ) {
+      throw new Error("A sessÃ£o mÃ©dica nÃ£o recuperou o perfil profissional do backend.");
+    }
     await doctorContext.close();
 
     const adminContext = await browser.newContext();
@@ -220,6 +248,25 @@ async function main() {
     await adminPage
       .getByRole("region", { name: "Indicadores administrativos" })
       .waitFor({ state: "visible", timeout: 15_000 });
+    await adminPage.evaluate(() => {
+      const user = JSON.parse(localStorage.getItem("callmed_user") || "{}");
+      localStorage.setItem(
+        "callmed_user",
+        JSON.stringify({ ...user, id: "stale-id", tipo: "unrecognized" }),
+      );
+    });
+    await adminPage.reload();
+    await adminPage.waitForFunction(
+      () => Boolean(document.querySelector('[aria-label="Indicadores administrativos"]')),
+      null,
+      { timeout: 15_000 },
+    );
+    const recoveredAdmin = await adminPage.evaluate(() =>
+      JSON.parse(localStorage.getItem("callmed_user") || "{}"),
+    );
+    if (recoveredAdmin.papel !== "admin" || recoveredAdmin.id !== 1) {
+      throw new Error("A sessÃ£o administrativa nÃ£o recuperou o perfil do backend.");
+    }
     await adminPage.getByRole("button", { name: "Agenda", exact: true }).click();
     await adminPage.locator(".agenda-calendar-panel").waitFor({ state: "visible" });
     await adminPage.getByRole("button", { name: "Acessibilidade", exact: true }).click();

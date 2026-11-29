@@ -17,7 +17,6 @@ import {
 import {
   authenticate,
   getCurrentProfile,
-  getStoredUser,
   logout,
   registerAccount,
 } from "./services/auth.js";
@@ -113,16 +112,18 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    const storedUser = getStoredUser();
-    if (!localStorage.getItem("callmed_token") || !storedUser?.id) {
+    if (!localStorage.getItem("callmed_token")) {
       setBooting(false);
       return undefined;
     }
 
     let active = true;
-    getCurrentProfile(storedUser.id)
+    getCurrentProfile()
       .then((profile) => {
-        if (active) setSession({ user: { ...storedUser, ...profile } });
+        if (active) {
+          localStorage.setItem("callmed_user", JSON.stringify(profile));
+          setSession({ user: profile });
+        }
       })
       .catch(() => {
         if (active) {

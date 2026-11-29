@@ -67,13 +67,17 @@ export async function getStoredSession() {
     SecureStore.getItemAsync(TOKEN_KEY),
     SecureStore.getItemAsync(USER_KEY),
   ]);
-  if (!token || !serializedUser) return null;
+  if (!token) return null;
   try {
-    return { token, user: JSON.parse(serializedUser) };
+    return { token, user: serializedUser ? JSON.parse(serializedUser) : null };
   } catch {
-    await clearSession();
-    return null;
+    return { token, user: null };
   }
+}
+
+export async function saveUserProfile(user) {
+  if (!user || typeof user !== "object") return;
+  await SecureStore.setItemAsync(USER_KEY, JSON.stringify(user));
 }
 
 export async function clearSession() {

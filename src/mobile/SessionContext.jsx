@@ -4,6 +4,7 @@ import {
   apiRequest,
   clearSession,
   getStoredSession,
+  saveUserProfile,
   saveSession,
 } from "./api";
 import { useMobileAccessibility } from "./AccessibilityContext";
@@ -23,16 +24,14 @@ export function SessionProvider({ children }) {
     );
     getStoredSession()
       .then(async (stored) => {
-        if (!stored?.user?.id) return;
-        const profile = await apiRequest(
-          `/perfil/${encodeURIComponent(stored.user.id)}`,
-        );
+        if (!stored?.token) return;
+        const profile = await apiRequest("/auth/me");
         if (active) {
-          const restored = { ...stored.user, ...profile };
-          setUser(restored);
+          await saveUserProfile(profile);
+          setUser(profile);
           DeviceEventEmitter.emit(
             "callmed:accessibility-account",
-            restored.usuarioId || restored.id,
+            profile.usuarioId || profile.id,
           );
         }
       })
@@ -54,18 +53,16 @@ export function SessionProvider({ children }) {
       method: "POST",
       body: JSON.stringify({ email: email.trim(), senha: password }),
     });
-    const authenticatedUser = await saveSession(result);
+    await saveSession(result);
     try {
-      const profile = await apiRequest(
-        `/perfil/${encodeURIComponent(authenticatedUser.id)}`,
-      );
-      const userWithProfile = { ...authenticatedUser, ...profile };
-      setUser(userWithProfile);
+      const profile = await apiRequest("/auth/me");
+      await saveUserProfile(profile);
+      setUser(profile);
       DeviceEventEmitter.emit(
         "callmed:accessibility-account",
-        userWithProfile.usuarioId || userWithProfile.id,
+        profile.usuarioId || profile.id,
       );
-      return userWithProfile;
+      return profile;
     } catch (error) {
       await clearSession();
       throw error;

@@ -20,6 +20,13 @@ test("recognizes patient and professional records without defaulting unknown rol
   assert.equal(userRole(null), null);
 });
 
+test("prefers the canonical role returned by the authenticated backend", () => {
+  assert.equal(userRole({ papel: "medico", tipo: "clinica" }), "medico");
+  assert.equal(userRole({ papel: "admin", tipo: "paciente" }), "admin");
+  assert.equal(userRole({ papel: "médico" }), "medico");
+  assert.equal(userRole({ papel: "unknown", tipo: "clinica" }), null);
+});
+
 test("normalizes unsupported accessibility preferences to safe defaults", () => {
   assert.deepEqual(
     normalizeAccessibilityPreferences({
