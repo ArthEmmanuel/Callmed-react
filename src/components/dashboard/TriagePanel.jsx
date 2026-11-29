@@ -17,6 +17,13 @@ export default function TriagePanel({
   const [error, setError] = useState("");
   const requestInFlightRef = useRef(false);
   const pendingMessageRequestRef = useRef({ text: "", id: "" });
+  const messagesListRef = useRef(null);
+
+  useEffect(() => {
+    if (messagesListRef.current) {
+      messagesListRef.current.scrollTop = messagesListRef.current.scrollHeight;
+    }
+  }, [conversation?.mensagens?.length, busy]);
 
   useEffect(() => {
     let active = true;
@@ -110,7 +117,7 @@ export default function TriagePanel({
       </div>
 
       <Feedback kind="error">{error}</Feedback>
-      {(error || conversation?.motor_interpretacao?.provedor === "regras_locais") && (
+      {error && !conversation && (
         <Button
           onClick={() => onOpenMatchmaking(null)}
           type="button"
@@ -119,24 +126,41 @@ export default function TriagePanel({
           Continuar pela busca manual
         </Button>
       )}
-      {conversation?.motor_interpretacao && (
-        <p className="triage-engine-note">
-          {conversation.motor_interpretacao.provedor === "aguardando_consentimento"
-            ? "Interpretação externa aguarda seu consentimento"
-            : conversation.motor_interpretacao.provedor === "regras_locais"
-              ? "Triagem por regras locais; IA externa não está sendo usada nesta conversa."
-              : `Interpretação externa ativa: ${conversation.motor_interpretacao.provedor}`}
-          {conversation.motor_interpretacao.modelo
-            ? ` · ${conversation.motor_interpretacao.modelo}`
-            : ""}
-        </p>
-      )}
       {loading ? (
         <div className="loading-inline" aria-live="polite">
           Carregando sua conversa...
         </div>
       ) : conversation ? (
-        <>
+        <div className="triage-chat-shell">
+          <div className="triage-chat-header">
+            <div className="triage-chat-identity">
+              <span aria-hidden="true" className="triage-chat-avatar">✦</span>
+              <div>
+                <strong>Assistente CallMed</strong>
+                {conversation?.motor_interpretacao && (
+                  <p className="triage-engine-note">
+                    {conversation.motor_interpretacao.provedor === "aguardando_consentimento"
+                      ? "Interpretação externa aguarda seu consentimento"
+                      : conversation.motor_interpretacao.provedor === "regras_locais"
+                        ? "Triagem por regras locais · sem IA externa"
+                        : `Interpretação externa ativa: ${conversation.motor_interpretacao.provedor}`}
+                    {conversation.motor_interpretacao.modelo
+                      ? ` · ${conversation.motor_interpretacao.modelo}`
+                      : ""}
+                  </p>
+                )}
+              </div>
+            </div>
+            {(error || conversation?.motor_interpretacao?.provedor === "regras_locais") && (
+              <Button
+                onClick={() => onOpenMatchmaking(null)}
+                type="button"
+                variant="quiet-light"
+              >
+                Continuar pela busca manual
+              </Button>
+            )}
+          </div>
           {conversation.estado === "urgent_referral" && (
             <Feedback kind="error" role="alert">
               A conversa identificou um possível sinal de urgência. Siga a
@@ -144,7 +168,7 @@ export default function TriagePanel({
               se necessário.
             </Feedback>
           )}
-          <div aria-live="polite" className="triage-messages">
+          <div aria-live="polite" className="triage-messages" ref={messagesListRef}>
             {(conversation.mensagens || []).map((item, index) => (
               <article
                 className={`triage-message ${item.papel === "user" ? "from-user" : "from-assistant"}`}
@@ -156,6 +180,12 @@ export default function TriagePanel({
                 <p>{item.conteudo}</p>
               </article>
             ))}
+            {busy && (
+              <article aria-label="Assistente analisando" className="triage-message from-assistant triage-typing">
+                <strong>Assistente CallMed</strong>
+                <p>Organizando sua resposta...</p>
+              </article>
+            )}
           </div>
           {!finished ? (
             <form className="triage-form" onSubmit={handleSend}>
@@ -211,7 +241,7 @@ export default function TriagePanel({
               )}
             </div>
           )}
-        </>
+        </div>
       ) : (
         <div className="triage-start">
           <p>

@@ -1,6 +1,31 @@
 import { formatDate } from "../../utils/date.js";
 import Feedback from "../ui/Feedback.jsx";
 
+const APPOINTMENT_STATUS_LABELS = {
+  agendado: "Agendado",
+  confirmado: "Confirmado",
+  confirmada: "Confirmado",
+  concluido: "Concluído",
+  concluida: "Concluído",
+  completed: "Concluído",
+  cancelado: "Cancelado",
+  cancelada: "Cancelado",
+  pendente: "Solicitação pendente",
+  pendente_confirmacao: "Solicitação pendente",
+  recusado: "Recusado",
+  recusada: "Recusado",
+  reagendado: "Reagendado",
+  reagendada: "Reagendado",
+};
+
+function statusLabel(value) {
+  const key = String(value || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+  return APPOINTMENT_STATUS_LABELS[key] || "Agendado";
+}
+
 const MONTHS = [
   "Jan",
   "Fev",
@@ -183,7 +208,7 @@ export default function AdminOverview({ data, onNavigate }) {
                     <strong>{appointment.pacienteNome || "Paciente"}</strong>
                     <span>{appointment.medicoNome || "Profissional"}</span>
                   </div>
-                  <span className="status-pill">{appointment.status || "agendado"}</span>
+                  <span className="status-pill">{statusLabel(appointment.status)}</span>
                 </article>
               ))}
             </div>

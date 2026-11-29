@@ -58,7 +58,7 @@ export default function ProfessionalRequestsPanel({
   const requests = useMemo(() => {
     const query = search.trim().toLocaleLowerCase("pt-BR");
     const list = appointments
-      .filter((item) => item?.isDemo !== true && item?.dataOrigin !== "demo")
+      .filter((item) => item?.isDemo !== true)
       .filter((item) => {
         const st = statusOf(item);
         if (statusTab === "pending") return PENDING.has(st);
@@ -96,9 +96,7 @@ export default function ProfessionalRequestsPanel({
     () =>
       appointments.filter(
         (item) =>
-          item?.isDemo !== true &&
-          item?.dataOrigin !== "demo" &&
-          PENDING.has(statusOf(item)),
+          item?.isDemo !== true && PENDING.has(statusOf(item)),
       ).length,
     [appointments],
   );

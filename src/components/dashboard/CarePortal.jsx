@@ -25,7 +25,6 @@ import TriagePanel from "./TriagePanel.jsx";
 import AgendaCalendar from "./AgendaCalendar.jsx";
 import TopBar from "./TopBar.jsx";
 import SectionNavigation from "../ui/SectionNavigation.jsx";
-import Feedback from "../ui/Feedback.jsx";
 import useSectionHistory from "../../hooks/useSectionHistory.js";
 import { getInitialSection } from "../../utils/browserHistory.js";
 import { appointmentRequestKey, createRequestId } from "../../utils/requestId.js";
@@ -51,7 +50,7 @@ const PROFESSIONAL_SECTIONS = [
   { id: "patients", label: "Pacientes", icon: "◉" },
   { id: "availability", label: "Disponibilidade", icon: "◷" },
   { id: "profile", label: "Meu perfil", icon: "✚" },
-  { id: "notifications", label: "Notificações", icon: "🔔" },
+  { id: "notifications", label: "Notificações", icon: "◈" },
   { id: "professionals", label: "Diretório", icon: "⌕" },
   { id: "accessibility", label: "Acessibilidade", icon: "◎" },
 ];
@@ -251,29 +250,6 @@ export default function CarePortal({ user, role, onLogout, onUserUpdate }) {
   }, [user.id, appointmentsReloadKey]);
 
   useEffect(() => {
-    if (role !== "medico") {
-      setOwnDoctorProfile(null);
-      setOwnDoctorLoading(false);
-      setOwnDoctorError("");
-      return undefined;
-    }
-    let active = true;
-    setOwnDoctorLoading(true);
-    setOwnDoctorError("");
-    getProfessionalProfile()
-      .then((doctor) => {
-        if (active) setOwnDoctorProfile(doctor);
-      })
-      .catch((requestError) => {
-        if (active) setOwnDoctorError(requestError.message || "");
-      })
-      .finally(() => {
-        if (active) setOwnDoctorLoading(false);
-      });
-    return () => { active = false; };
-  }, [directoryReloadKey, role, user.id]);
-
-  useEffect(() => {
     let active = true;
     const requests = [
       ["doctors", getDoctors, setDoctors],
@@ -306,29 +282,6 @@ export default function CarePortal({ user, role, onLogout, onUserUpdate }) {
       active = false;
     };
   }, [user.id, directoryReloadKey]);
-
-  useEffect(() => {
-    if (role !== "medico") {
-      setOwnDoctorProfile(null);
-      setOwnDoctorLoading(false);
-      setOwnDoctorError("");
-      return undefined;
-    }
-    let active = true;
-    setOwnDoctorLoading(true);
-    setOwnDoctorError("");
-    getProfessionalProfile()
-      .then((doctor) => {
-        if (active) setOwnDoctorProfile(doctor);
-      })
-      .catch((requestError) => {
-        if (active) setOwnDoctorError(requestError.message || "");
-      })
-      .finally(() => {
-        if (active) setOwnDoctorLoading(false);
-      });
-    return () => { active = false; };
-  }, [directoryReloadKey, role, user.id]);
 
   useEffect(() => {
     let active = true;
@@ -654,7 +607,7 @@ export default function CarePortal({ user, role, onLogout, onUserUpdate }) {
   }, [navigateSection]);
 
   return (
-    <main className="app-shell care-shell">
+    <main className="app-shell care-shell" id="conteudo" tabIndex={-1}>
       <TopBar
         notificationRefreshKey={notificationRefreshKey}
         onLogout={onLogout}
@@ -668,10 +621,6 @@ export default function CarePortal({ user, role, onLogout, onUserUpdate }) {
         items={sectionItems}
         onChange={navigateSection}
       />
-      {appointmentsError && activeSection === "home" && (
-        <Feedback kind="error">{appointmentsError}</Feedback>
-      )}
-
       {activeSection === "home" && (
         <HomeOverview
           appointments={appointments}
@@ -684,6 +633,7 @@ export default function CarePortal({ user, role, onLogout, onUserUpdate }) {
           doctors={doctors}
           onNavigate={navigateSection}
           onOpenAppointment={openAppointmentInCalendar}
+          onReloadAppointments={reloadAppointments}
           role={role}
           specialties={visibleSpecialties}
           user={profile}

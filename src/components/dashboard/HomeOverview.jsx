@@ -24,6 +24,7 @@ export default function HomeOverview({
   directoryLoading,
   onNavigate,
   onOpenAppointment,
+  onReloadAppointments,
 }) {
   const isPatient = role === "paciente";
   const today = new Date();
@@ -175,11 +176,11 @@ export default function HomeOverview({
               <h2>Agenda indisponível</h2>
               <p>Não foi possível carregar suas consultas agora.</p>
               <Button
-                onClick={() => onNavigate("appointments")}
+                onClick={() => onReloadAppointments?.()}
                 type="button"
                 variant="quiet-light"
               >
-                Ver consultas
+                Tentar novamente
               </Button>
             </>
           ) : nextAppointment ? (
@@ -345,7 +346,7 @@ function ProfessionalHome({
   const todayKey = localDateKey(now);
   const monthKey = todayKey.slice(0, 7);
   const realAppointments = appointments.filter(
-    (item) => item?.isDemo !== true && item?.dataOrigin !== "demo",
+    (item) => item?.isDemo !== true,
   );
   const pending = realAppointments.filter((item) =>
     ["pendente", "pendente_confirmacao", "agendado"].includes(statusOf(item)),
@@ -461,11 +462,7 @@ function ProfessionalHome({
         <div aria-hidden="true" className="welcome-icon">✚</div>
       </section>
 
-      {(appointmentsError || summaryError) && (
-        <Feedback kind="error">
-          {summaryError || appointmentsError}
-        </Feedback>
-      )}
+      {summaryError && <Feedback kind="error">{summaryError}</Feedback>}
 
       {user?.statusProfissional && user.statusProfissional !== "ativo" && (
         <Feedback kind="attention">

@@ -1,3 +1,5 @@
+import { formatDate } from "../../utils/date.js";
+
 function userRole(user) {
   if (user.tipoClinica === "admin" || user.tipo === "admin") {
     return "Administrador";
@@ -275,13 +277,40 @@ export function getAdminResourceConfig(resource, data) {
     const appointmentStatusOptions = Object.entries(
       appointmentStatusLabels,
     ).map(([value, label]) => ({ value, label }));
+
+    const patientNames = new Map(
+      data.patients.map((item) => [String(item.id), item.nome]),
+    );
+    const doctorNames = new Map(
+      data.doctors.map((item) => [String(item.id), item.nome]),
+    );
     return {
       title: "Agendamentos",
       description: "Consultas registradas no backend CallMed.",
       columns: [
-        { key: "pacienteNome", label: "Paciente" },
-        { key: "medicoNome", label: "Médico" },
-        { key: "data", label: "Data" },
+        {
+          key: "pacienteNome",
+          label: "Paciente",
+          render: (record) =>
+            record.pacienteNome ||
+            patientNames.get(String(record.pacienteId)) ||
+            record.paciente ||
+            "—",
+        },
+        {
+          key: "medicoNome",
+          label: "Médico",
+          render: (record) =>
+            record.medicoNome ||
+            doctorNames.get(String(record.medicoId)) ||
+            record.medico ||
+            "—",
+        },
+        {
+          key: "data",
+          label: "Data",
+          render: (record) => (record.data ? formatDate(record.data) : "—"),
+        },
         { key: "hora", label: "Horário" },
         {
           key: "status",

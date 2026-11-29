@@ -101,7 +101,7 @@ export default function AdminDashboard({ user, onLogout }) {
     : null;
 
   return (
-    <main className="app-shell admin-shell">
+    <main className="app-shell admin-shell" id="conteudo" tabIndex={-1}>
       <TopBar onLogout={onLogout} role="admin" user={user} />
       <SectionNavigation
         active={activeSection}

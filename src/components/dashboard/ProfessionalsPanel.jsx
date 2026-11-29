@@ -155,7 +155,10 @@ export default function ProfessionalsPanel({
                 <article className="directory-card" key={doctor.id}>
                   <div className="doctor-card-top">
                     <div aria-hidden="true" className="doctor-avatar">
-                      {doctor.nome?.trim()?.[0]?.toUpperCase() || "M"}
+                      {(doctor.nome || "")
+                        .trim()
+                        .replace(/^(dr(a)?\.?\s+)/i, "")[0]
+                        ?.toUpperCase() || "M"}
                     </div>
                     <span className="status-pill">{doctor.status || "ativo"}</span>
                   </div>
@@ -240,6 +243,7 @@ export default function ProfessionalsPanel({
               {visibleSpecialties.map((specialty) => (
                 <button
                   className="specialty-card"
+                  disabled={!canMatch}
                   key={specialty.id || specialty.nome}
                   onClick={() => onMatch(specialty.nome)}
                   type="button"
@@ -247,7 +251,9 @@ export default function ProfessionalsPanel({
                   <span aria-hidden="true">✳</span>
                   <strong>{specialty.nome}</strong>
                   <span>{specialty.descricao || "Profissionais disponíveis na rede."}</span>
-                  <span className="specialty-cta">Buscar atendimento →</span>
+                  <span className="specialty-cta">
+                    {canMatch ? "Buscar atendimento →" : "Disponível para pacientes"}
+                  </span>
                 </button>
               ))}
             </div>

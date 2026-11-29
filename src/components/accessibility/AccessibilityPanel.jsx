@@ -91,6 +91,12 @@ export default function AccessibilityPanel({ onClose }) {
       aria-labelledby="accessibility-title"
       className="panel accessibility-panel"
     >
+      <div className="section-heading">
+        <div>
+          <p className="eyebrow">PREFERÊNCIAS DA INTERFACE</p>
+          <h1 id="accessibility-title">Acessibilidade</h1>
+          <p>Personalize a leitura e a visualização. As mudanças são aplicadas imediatamente.</p>
+        </div>
         <div className="accessibility-heading-actions">
           <Button onClick={onClose} type="button" variant="quiet-light">
             Voltar
@@ -105,14 +111,7 @@ export default function AccessibilityPanel({ onClose }) {
             <span aria-hidden="true">&times;</span>
           </Button>
         </div>
-        <div className="section-heading">
-          <div>
-            <p className="eyebrow">PREFERÊNCIAS DA INTERFACE</p>
-            <h1 id="accessibility-title">Acessibilidade</h1>
-            <p>Personalize a leitura e a visualização. As mudanças são aplicadas imediatamente.</p>
-          </div>
-          <span aria-hidden="true" className="heading-icon">◉</span>
-        </div>
+      </div>
 
         <div className="accessibility-settings-grid">
           <fieldset>

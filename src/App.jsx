@@ -22,6 +22,7 @@ import {
   registerAccount,
 } from "./services/auth.js";
 import { userRole } from "./utils/user.js";
+import { apiRequest } from "./api.js";
 
 export default function App() {
   const { syncAccount, flushAccountPreferences } = useAccessibility();
@@ -33,6 +34,7 @@ export default function App() {
   const [authError, setAuthError] = useState("");
   const [authNotice, setAuthNotice] = useState("");
   const [authBusy, setAuthBusy] = useState(false);
+  const [demoLoginEnabled, setDemoLoginEnabled] = useState(false);
   const registrationDirtyRef = useRef(false);
   const authModeRef = useRef(authMode);
   authModeRef.current = authMode;
@@ -110,6 +112,20 @@ export default function App() {
     window.addEventListener("callmed:unauthorized", handleUnauthorized);
     return () =>
       window.removeEventListener("callmed:unauthorized", handleUnauthorized);
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    apiRequest("/public-config")
+      .then((config) => {
+        if (active) setDemoLoginEnabled(config?.demoLoginEnabled === true);
+      })
+      .catch(() => {
+        if (active) setDemoLoginEnabled(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   useEffect(() => {
@@ -290,7 +306,7 @@ export default function App() {
 
   if (booting) {
     return (
-      <main className="loading-screen" aria-live="polite">
+      <main className="loading-screen" aria-live="polite" id="conteudo" tabIndex={-1}>
         <div aria-hidden="true" className="brand-mark">
           C
         </div>
@@ -303,6 +319,7 @@ export default function App() {
     return (
       <AuthScreen
         busy={authBusy}
+        demoLoginEnabled={demoLoginEnabled}
         error={authError}
         mode={authMode}
         notice={authNotice}
@@ -319,7 +336,7 @@ export default function App() {
   }
   if (role !== "paciente" && role !== "medico") {
     return (
-      <main className="loading-screen" aria-live="polite">
+      <main className="loading-screen" aria-live="polite" id="conteudo" tabIndex={-1}>
         <p>Não foi possível identificar o perfil desta conta. Entre novamente ou fale com o suporte.</p>
         <Feedback kind="error">
           O painel foi bloqueado porque o tipo de conta não foi reconhecido.

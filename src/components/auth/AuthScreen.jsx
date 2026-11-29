@@ -16,11 +16,13 @@ export default function AuthScreen({
   error,
   notice,
   busy,
+  demoLoginEnabled = false,
   onLogin,
   onRegistrationDirtyChange,
   onRegister,
 }) {
   const registering = mode === "cadastro";
+  const demoAccounts = demoLoginEnabled ? DEMO_ACCOUNTS : [];
   const [accountType, setAccountType] = useState("paciente");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -67,7 +69,7 @@ export default function AuthScreen({
   }
 
   return (
-    <main className="auth-layout">
+    <main className="auth-layout" id="conteudo" tabIndex={-1}>
       <section className="auth-aside">
         <Brand light />
         <div className="aside-copy">
@@ -205,11 +207,11 @@ export default function AuthScreen({
           {!registering && (
             <div className="demo-info">
               <h3>
-                {DEMO_ACCOUNTS.length
+                {demoAccounts.length
                   ? "Contas de demonstração"
                   : "Comece a usar CallMed"}
               </h3>
-              {DEMO_ACCOUNTS.length ? (
+              {demoAccounts.length ? (
                 <>
                   <p>
                     {DEMO_MODE === "database"
@@ -217,7 +219,7 @@ export default function AuthScreen({
                       : "Demonstração local com dados fictícios em memória; as alterações são temporárias."}
                   </p>
                   <div className="demo-account-list">
-                    {DEMO_ACCOUNTS.map((account) => (
+                    {demoAccounts.map((account) => (
                       <button
                         className="demo-account"
                         disabled={busy}

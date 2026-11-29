@@ -1,7 +1,7 @@
 import Brand from "../Brand.jsx";
 import Button from "../ui/Button.jsx";
 import { roleLabel } from "../../utils/user.js";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   getNotifications,
   getUnreadNotificationsCount,
@@ -19,11 +19,14 @@ export default function TopBar({
 }) {
   const [open, setOpen] = useState(false);
   const [notifications, setNotifications] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [unread, setUnread] = useState(0);
   const [notificationError, setNotificationError] = useState("");
+  const centerRef = useRef(null);
 
   async function loadNotifications() {
     setNotificationError("");
+    setLoading(true);
     try {
       const [records, count] = await Promise.all([
         getNotifications(),
@@ -36,6 +39,8 @@ export default function TopBar({
       setUnread(Number(count?.nao_lidas || 0));
     } catch (error) {
       setNotificationError(error.message);
+    } finally {
+      setLoading(false);
     }
   }
 
@@ -44,6 +49,25 @@ export default function TopBar({
     const interval = window.setInterval(loadNotifications, 60000);
     return () => window.clearInterval(interval);
   }, [notificationRefreshKey, user?.id]);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    function handleKeyDown(event) {
+      if (event.key === "Escape") {
+        setOpen(false);
+        centerRef.current?.querySelector("button")?.focus();
+      }
+    }
+    function handlePointerDown(event) {
+      if (!centerRef.current?.contains(event.target)) setOpen(false);
+    }
+    document.addEventListener("keydown", handleKeyDown);
+    document.addEventListener("pointerdown", handlePointerDown);
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown);
+      document.removeEventListener("pointerdown", handlePointerDown);
+    };
+  }, [open]);
 
   async function markRead(notification) {
     if (!notification.lida) {
@@ -75,18 +99,28 @@ export default function TopBar({
     <header className="topbar">
       <Brand />
       <div className="account">
-        <div className="notification-center">
+        <div className="notification-center" ref={centerRef}>
           <Button
+            aria-controls="notification-popover"
             aria-expanded={open}
-            aria-label={`Notificações, ${unread} não lidas`}
+            id="notifications-button"
             onClick={() => setOpen((current) => !current)}
-            variant="quiet"
             type="button"
+            variant="quiet"
           >
             Notificações{unread > 0 ? ` (${unread})` : ""}
+            <span className="sr-only">
+              {unread > 0 ? `, ${unread} não lidas` : ", nenhuma não lida"}
+            </span>
           </Button>
           {open && (
-            <div className="notification-popover" role="region" aria-label="Central de notificações">
+            <div
+              aria-busy={loading}
+              aria-label="Central de notificações"
+              className="notification-popover"
+              id="notification-popover"
+              role="region"
+            >
               <div className="notification-heading">
                 <strong>Notificações</strong>
                 {unread > 0 && (
@@ -96,9 +130,13 @@ export default function TopBar({
                 )}
               </div>
               {notificationError && (
-                <p className="notification-error">{notificationError}</p>
+                <p className="notification-error" role="alert">
+                  {notificationError}
+                </p>
               )}
-              {notifications.length === 0 ? (
+              {loading ? (
+                <p className="notification-empty">Carregando notificações...</p>
+              ) : notifications.length === 0 ? (
                 <p className="notification-empty">
                   Você não possui notificações no momento.
                 </p>
@@ -106,14 +144,20 @@ export default function TopBar({
                 <div className="notification-list">
                   {notifications.map((notification) => (
                     <button
-                      aria-label={notification.lida ? notification.titulo : `${notification.titulo}, não lida`}
-                      className={notification.lida ? "notification-read" : "notification-unread"}
+                      className={
+                        notification.lida
+                          ? "notification-read"
+                          : "notification-unread"
+                      }
                       key={notification.id}
                       onClick={() => markRead(notification)}
                       type="button"
                     >
                       <strong>{notification.titulo}</strong>
                       <span>{notification.mensagem}</span>
+                      {!notification.lida && (
+                        <span className="sr-only">, não lida</span>
+                      )}
                     </button>
                   ))}
                 </div>

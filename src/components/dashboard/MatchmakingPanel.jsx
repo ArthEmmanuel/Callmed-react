@@ -259,7 +259,12 @@ export default function MatchmakingPanel({
       <article className="doctor-card" key={doctor.id}>
         <div className="doctor-card-top">
           <div className="doctor-avatar" aria-hidden="true">
-            <span>{doctor.nome?.trim()?.[0]?.toUpperCase() || "M"}</span>
+            <span>
+              {(doctor.nome || "")
+                .trim()
+                .replace(/^(dr(a)?\.?\s+)/i, "")[0]
+                ?.toUpperCase() || "M"}
+            </span>
             {photo && (
               <img
                 alt={`Foto cadastrada de ${doctor.nome}`}

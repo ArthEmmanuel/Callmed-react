@@ -174,9 +174,13 @@ export default function AdminResourcePanel({
                 <tr key={record.id}>
                   {config.columns.map((column) => (
                     <td data-label={column.label} key={column.key}>
-                      {column.render
-                        ? column.render(record)
-                        : record[column.key] || "—"}
+                      {column.render ? (
+                        column.render(record)
+                      ) : column.key === "status" && record[column.key] ? (
+                        <span className="status-pill">{record[column.key]}</span>
+                      ) : (
+                        record[column.key] || "—"
+                      )}
                     </td>
                   ))}
                   <td className="admin-actions" data-label="Ações">

@@ -3,7 +3,7 @@ export default function SectionNavigation({ items, active, onChange }) {
     <nav aria-label="Navegação principal" className="portal-nav">
       {items.map((item) => (
         <button
-          aria-current={active === item.id ? "page" : undefined}
+          aria-current={active === item.id ? "true" : undefined}
           className={active === item.id ? "active" : ""}
           data-section-id={item.id}
           key={item.id}

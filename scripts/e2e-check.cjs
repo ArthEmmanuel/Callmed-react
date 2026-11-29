@@ -91,7 +91,7 @@ async function checkPatientResponsiveness(browser, label, viewport) {
   const context = await browser.newContext({ viewport });
   const page = await context.newPage();
   currentStage = `responsive ${label}`;
-  await login(page, "sabrina@AgendaMed.com");
+  await login(page, "paciente.qa1@callmed.test");
   await page.waitForURL(/\/paciente$/, { timeout: 15_000 });
   await assertNoHorizontalOverflow(page, `${label}/home`);
   for (const section of [
@@ -109,6 +109,53 @@ async function checkPatientResponsiveness(browser, label, viewport) {
     await assertNoHorizontalOverflow(page, `${label}/${section}`);
   }
   await context.close();
+}
+
+async function checkCanonicalFixtureAccounts(browser) {
+  const authContext = await browser.newContext();
+  const authPage = await authContext.newPage();
+  currentStage = "public config hides disabled demo login";
+  await Promise.all([
+    authPage.waitForResponse((response) =>
+      response.url().includes("/api/public-config"),
+    ),
+    authPage.goto("http://127.0.0.1:5173/", { waitUntil: "domcontentloaded" }),
+  ]);
+  if (await authPage.getByText("Contas de demonstração").count()) {
+    throw new Error("Botões demo exibidos com DEMO_LOGIN_ENABLED=false.");
+  }
+  await authContext.close();
+
+  const cases = [
+    {
+      label: "paciente qa",
+      email: "paciente.qa1@callmed.test",
+      url: /\/paciente$/,
+      selector: ".care-shell",
+    },
+    {
+      label: "médico qa",
+      email: "medico.qa1@callmed.test",
+      url: /\/profissional$/,
+      selector: ".care-shell",
+    },
+    {
+      label: "admin qa",
+      email: "admin.qa1@callmed.test",
+      url: /\/admin$/,
+      selector: '[aria-label="Indicadores administrativos"]',
+    },
+  ];
+
+  for (const item of cases) {
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    currentStage = `canonical fixture login ${item.label}`;
+    await login(page, item.email);
+    await page.waitForURL(item.url, { timeout: 15_000 });
+    await page.locator(item.selector).waitFor({ state: "visible", timeout: 15_000 });
+    await context.close();
+  }
 }
 
 async function main() {
@@ -269,12 +316,12 @@ async function main() {
     const homeButton = page.locator('[data-section-id="home"]');
     await homeButton.waitFor({ state: "visible" });
     await page.waitForFunction(
-      () => document.querySelector('[data-section-id="home"]')?.getAttribute("aria-current") === "page",
+      () => document.querySelector('[data-section-id="home"]')?.getAttribute("aria-current") === "true",
     );
     await page.getByRole("button", { name: "Acessibilidade", exact: true }).click();
     await page.keyboard.press("Escape");
     await page.waitForFunction(
-      () => document.querySelector('[data-section-id="home"]')?.getAttribute("aria-current") === "page",
+      () => document.querySelector('[data-section-id="home"]')?.getAttribute("aria-current") === "true",
     );
     if (pageErrors.length) {
       throw new Error(`Erro no navegador: ${pageErrors.join("; ")}`);
@@ -379,31 +426,32 @@ async function main() {
     await adminPage.getByRole("button", { name: "Acessibilidade", exact: true }).click();
     await adminPage.locator(".accessibility-heading-actions button").first().click();
     await adminPage.waitForFunction(
-      () => document.querySelector('[data-section-id="overview"]')?.getAttribute("aria-current") === "page",
+      () => document.querySelector('[data-section-id="overview"]')?.getAttribute("aria-current") === "true",
     );
     await adminPage.getByRole("button", { name: "Acessibilidade", exact: true }).click();
     await adminPage.keyboard.press("Escape");
     await adminPage.waitForFunction(
-      () => document.querySelector('[data-section-id="overview"]')?.getAttribute("aria-current") === "page",
+      () => document.querySelector('[data-section-id="overview"]')?.getAttribute("aria-current") === "true",
     );
     await adminContext.close();
 
-    await checkPatientResponsiveness(browser, "desktop", {
-      width: 1440,
-      height: 900,
-    });
-    await checkPatientResponsiveness(browser, "notebook", {
-      width: 1280,
-      height: 720,
-    });
-    await checkPatientResponsiveness(browser, "tablet", {
-      width: 834,
-      height: 1112,
-    });
-    await checkPatientResponsiveness(browser, "celular", {
-      width: 390,
-      height: 844,
-    });
+    await checkCanonicalFixtureAccounts(browser);
+
+    const viewports = [
+      { label: "320", width: 320, height: 740 },
+      { label: "375", width: 375, height: 812 },
+      { label: "390", width: 390, height: 844 },
+      { label: "430", width: 430, height: 932 },
+      { label: "768", width: 768, height: 1024 },
+      { label: "834", width: 834, height: 1112 },
+      { label: "1024", width: 1024, height: 768 },
+      { label: "1280", width: 1280, height: 720 },
+      { label: "1366", width: 1366, height: 768 },
+      { label: "1440", width: 1440, height: 900 },
+    ];
+    for (const viewport of viewports) {
+      await checkPatientResponsiveness(browser, viewport.label, viewport);
+    }
 
     console.log("E2E: paciente, médico, administrador, filtros, acessibilidade e responsividade passaram.");
   } finally {
