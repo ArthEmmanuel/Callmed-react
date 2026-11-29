@@ -263,6 +263,18 @@ export function getAdminResourceConfig(resource, data) {
   }
 
   if (resource === "appointments") {
+    const appointmentStatusLabels = {
+      agendado: "Agendado",
+      confirmado: "Confirmado",
+      concluido: "Concluído",
+      cancelado: "Cancelado",
+      pendente_confirmacao: "Solicitação pendente",
+      recusado: "Recusado",
+      reagendado: "Reagendado",
+    };
+    const appointmentStatusOptions = Object.entries(
+      appointmentStatusLabels,
+    ).map(([value, label]) => ({ value, label }));
     return {
       title: "Agendamentos",
       description: "Consultas registradas no backend CallMed.",
@@ -271,10 +283,17 @@ export function getAdminResourceConfig(resource, data) {
         { key: "medicoNome", label: "Médico" },
         { key: "data", label: "Data" },
         { key: "hora", label: "Horário" },
-        { key: "status", label: "Status" },
+        {
+          key: "status",
+          label: "Status",
+          render: (record) =>
+            appointmentStatusLabels[String(record.status ?? "").toLowerCase()] ||
+            record.status ||
+            "—",
+        },
       ],
       filterField: "status",
-      filterOptions: valueOptions(data.appointments, "status"),
+      filterOptions: appointmentStatusOptions,
       canDelete: true,
       fields: [
         {
@@ -304,12 +323,7 @@ export function getAdminResourceConfig(resource, data) {
           label: "Status",
           type: "select",
           defaultValue: "agendado",
-          options: [
-            { value: "agendado", label: "Agendado" },
-            { value: "confirmado", label: "Confirmado" },
-            { value: "concluido", label: "Concluído" },
-            { value: "cancelado", label: "Cancelado" },
-          ],
+          options: appointmentStatusOptions,
         },
       ],
     };

@@ -180,7 +180,7 @@ a { color: inherit; text-decoration: none; }
 .auth-switch button { border: 0; padding: 0; color: #5140e8; background: transparent; font-weight: 650; }
 .privacy-note { margin: 25px 0 0; color: #68708f; font-size: .75rem; line-height: 1.6; text-align: center; }
 .demo-info { margin-top: 28px; border: 1px solid #e9eaf4; border-radius: 14px; padding: 16px 18px; background: #f8f8fd; font-size: .76rem; }
-.demo-info h4 { margin: 0 0 8px; color: #4b456f; font-size: .8rem; }
+.demo-info h3, .demo-info h4 { margin: 0 0 8px; color: #4b456f; font-size: .8rem; }
 .demo-info p { margin: 4px 0; color: #69708a; }
 
 .app-shell { width: min(1200px, calc(100% - 48px)); margin: 0 auto; padding-bottom: 36px; }

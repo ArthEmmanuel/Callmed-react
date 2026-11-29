@@ -41,6 +41,76 @@ async function login(page, email) {
   await page.getByRole("button", { name: "Entrar", exact: true }).click();
 }
 
+async function checkPublicAccessibility(page) {
+  const levels = await page
+    .locator("h1,h2,h3,h4,h5,h6")
+    .evaluateAll((nodes) => nodes.map((node) => Number(node.tagName.slice(1))));
+  for (let index = 1; index < levels.length; index += 1) {
+    if (levels[index] > levels[index - 1] + 1) {
+      throw new Error(`Ordem de títulos inválida: ${levels.join(" > ")}.`);
+    }
+  }
+  const demoButtons = page.locator(".demo-account");
+  const count = await demoButtons.count();
+  for (let index = 0; index < count; index += 1) {
+    const ariaLabel = await demoButtons.nth(index).getAttribute("aria-label");
+    if (ariaLabel) {
+      throw new Error("Botão demo sobrescreve o texto visível com aria-label.");
+    }
+  }
+}
+
+async function checkAuthFormIsolation(page) {
+  await page.goto("http://127.0.0.1:5173/", {
+    waitUntil: "domcontentloaded",
+  });
+  await page.getByLabel("Senha").fill("123456");
+  await page.getByRole("button", { name: "Criar conta", exact: true }).click();
+  const name = await page.locator('input[name="name"]').inputValue();
+  if (name !== "") {
+    throw new Error(`O cadastro herdou dados do login: "${name}".`);
+  }
+}
+
+async function assertNoHorizontalOverflow(page, label) {
+  const metrics = await page.evaluate(() => ({
+    width: window.innerWidth,
+    scrollWidth: Math.max(
+      document.documentElement.scrollWidth,
+      document.body.scrollWidth,
+    ),
+  }));
+  if (metrics.scrollWidth > metrics.width + 1) {
+    throw new Error(
+      `Layout com rolagem horizontal em ${label}: ${metrics.scrollWidth}px > ${metrics.width}px`,
+    );
+  }
+}
+
+async function checkPatientResponsiveness(browser, label, viewport) {
+  const context = await browser.newContext({ viewport });
+  const page = await context.newPage();
+  currentStage = `responsive ${label}`;
+  await login(page, "sabrina@AgendaMed.com");
+  await page.waitForURL(/\/paciente$/, { timeout: 15_000 });
+  await assertNoHorizontalOverflow(page, `${label}/home`);
+  for (const section of [
+    "professionals",
+    "matchmaking",
+    "triage",
+    "appointments",
+    "profile",
+    "accessibility",
+  ]) {
+    const button = page.locator(`[data-section-id="${section}"]`);
+    if (!(await button.count())) continue;
+    await button.click();
+    await page.waitForTimeout(250);
+    await assertNoHorizontalOverflow(page, `${label}/${section}`);
+  }
+  await context.close();
+}
+
 async function main() {
   const backend = start(
     path.join(backendDir, ".venv", "Scripts", "python.exe"),
@@ -88,6 +158,9 @@ async function main() {
     await page.getByRole("button", { name: "Acessibilidade", exact: true }).click();
     await page.locator(".accessibility-panel-close").click();
     await page.locator(".accessibility-dialog").waitFor({ state: "hidden" });
+
+    await checkPublicAccessibility(page);
+    await checkAuthFormIsolation(page);
 
     await login(page, "sabrina@AgendaMed.com");
     await page.waitForURL(/\/paciente$/, { timeout: 15_000 });
@@ -315,7 +388,24 @@ async function main() {
     );
     await adminContext.close();
 
-    console.log("E2E: paciente, médico, administrador, filtros e acessibilidade passaram.");
+    await checkPatientResponsiveness(browser, "desktop", {
+      width: 1440,
+      height: 900,
+    });
+    await checkPatientResponsiveness(browser, "notebook", {
+      width: 1280,
+      height: 720,
+    });
+    await checkPatientResponsiveness(browser, "tablet", {
+      width: 834,
+      height: 1112,
+    });
+    await checkPatientResponsiveness(browser, "celular", {
+      width: 390,
+      height: 844,
+    });
+
+    console.log("E2E: paciente, médico, administrador, filtros, acessibilidade e responsividade passaram.");
   } finally {
     if (browser) await browser.close();
     frontend.kill();

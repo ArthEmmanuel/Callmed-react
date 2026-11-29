@@ -7,7 +7,7 @@
   "scripts": {
     "dev": "vite --host 0.0.0.0",
     "build": "vite build",
-    "test": "node --test src/utils/user.test.js src/config/apiUrl.test.js src/accessibility/SpeechReader.test.js",
+    "test": "node --test src/utils/user.test.js src/config/apiUrl.test.js src/accessibility/SpeechReader.test.js src/mobile/appointmentsUtils.test.js src/mobile/notificationActions.test.js src/components/admin/formValues.test.js src/components/admin/resourceConfig.test.js",
     "test:e2e": "node scripts/e2e-check.cjs",
     "preview": "vite preview --host 0.0.0.0",
     "mobile": "expo start",

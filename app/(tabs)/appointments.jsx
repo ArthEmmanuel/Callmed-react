@@ -5,6 +5,7 @@ import { apiRequest } from "../../src/mobile/api";
 import { ActionButton, Card, Heading, Notice, Page } from "../../src/mobile/components";
 import { useSession } from "../../src/mobile/SessionContext";
 import { theme } from "../../src/mobile/theme";
+import { shiftSelectedDate, toISO } from "../../src/mobile/appointmentsUtils.js";
 
 function labelForRole(user) {
   return user?.tipo === "paciente" ? "Profissional" : "Paciente";
@@ -14,21 +15,6 @@ function statusLabel(status) {
   const normalized = String(status || "").toLocaleLowerCase("pt-BR");
   if (["pendente_confirmacao", "agendado", "pendente"].includes(normalized)) {
     return "Aguardando confirmação";
-  }
-
-  function toISO(date) {
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, "0");
-    const day = String(date.getDate()).padStart(2, "0");
-    return `${year}-${month}-${day}`;
-  }
-
-  function shiftSelectedDate(date, mode, direction) {
-    const next = new Date(date);
-    if (mode === "month") next.setMonth(next.getMonth() + direction);
-    else if (mode === "week") next.setDate(next.getDate() + direction * 7);
-    else next.setDate(next.getDate() + direction);
-    return next;
   }
   if (["confirmado", "confirmada"].includes(normalized)) return "Consulta confirmada";
   if (["cancelado", "cancelada"].includes(normalized)) return "Consulta cancelada";

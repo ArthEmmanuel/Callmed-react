@@ -103,6 +103,7 @@ export default function AuthScreen({
 
           {registering ? (
             <form
+              key="register"
               className="auth-form"
               onChange={() => {
                 if (!registrationDirty) {
@@ -159,7 +160,7 @@ export default function AuthScreen({
               </Button>
             </form>
           ) : (
-            <form className="auth-form" onSubmit={onLogin}>
+            <form key="login" className="auth-form" onSubmit={onLogin}>
               <label>
                 E-mail
                 <input
@@ -203,11 +204,11 @@ export default function AuthScreen({
           </div>
           {!registering && (
             <div className="demo-info">
-              <h4>
+              <h3>
                 {DEMO_ACCOUNTS.length
                   ? "Contas de demonstração"
                   : "Comece a usar CallMed"}
-              </h4>
+              </h3>
               {DEMO_ACCOUNTS.length ? (
                 <>
                   <p>
@@ -218,7 +219,6 @@ export default function AuthScreen({
                   <div className="demo-account-list">
                     {DEMO_ACCOUNTS.map((account) => (
                       <button
-                        aria-label={`Entrar como ${account.label} de demonstração`}
                         className="demo-account"
                         disabled={busy}
                         key={account.id}

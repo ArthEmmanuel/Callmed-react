@@ -3,6 +3,10 @@ import { Pressable, StyleSheet, Text } from "react-native";
 import { apiRequest } from "../../src/mobile/api";
 import { ActionButton, Card, Field, Heading, Notice, Page } from "../../src/mobile/components";
 import { useSession } from "../../src/mobile/SessionContext";
+import {
+  markAllNotifications,
+  markNotificationRead,
+} from "../../src/mobile/notificationActions.js";
 import { theme } from "../../src/mobile/theme";
 import { roleLabel, userRole } from "../../src/utils/user.js";
 
@@ -17,6 +21,24 @@ export default function ProfileScreen() {
   const [notifications, setNotifications] = useState([]);
   const [notificationCount, setNotificationCount] = useState(0);
   const [notificationError, setNotificationError] = useState("");
+
+  const readNotification = (notification) =>
+    markNotificationRead({
+      apiRequest,
+      notification,
+      setError: setNotificationError,
+      setNotifications,
+      setNotificationCount,
+    });
+
+  const readAllNotifications = () =>
+    markAllNotifications({
+      apiRequest,
+      setError: setNotificationError,
+      setNotifications,
+      setNotificationCount,
+      setNotice,
+    });
 
   useEffect(() => {
     let active = true;
@@ -36,41 +58,6 @@ export default function ProfileScreen() {
       active = false;
     };
   }, [user?.id]);
-
-  async function markAllNotifications() {
-    setNotificationError("");
-    try {
-      await apiRequest("/notificacoes", { method: "PUT" });
-      setNotifications((current) =>
-        current.map((item) => ({ ...item, lida: true })),
-      );
-      setNotificationCount(0);
-      setNotice("Todas as notificações foram marcadas como lidas.");
-    } catch (error) {
-      setNotificationError(error.message);
-    }
-
-    async function markNotificationRead(notification) {
-      if (notification.lida) return;
-      setNotificationError("");
-      try {
-        await apiRequest(
-          `/notificacoes/${encodeURIComponent(notification.id)}/lida`,
-          { method: "PATCH" },
-        );
-        setNotifications((current) =>
-          current.map((item) =>
-            item.id === notification.id
-              ? { ...item, lida: true, lidaEm: new Date().toISOString() }
-              : item,
-          ),
-        );
-        setNotificationCount((current) => Math.max(0, current - 1));
-      } catch (error) {
-        setNotificationError(error.message);
-      }
-    }
-  }
 
   async function saveProfile() {
     setError("");
@@ -115,7 +102,7 @@ export default function ProfileScreen() {
             <Pressable
               accessibilityRole="button"
               key={item.id}
-              onPress={() => markNotificationRead(item)}
+              onPress={() => readNotification(item)}
               style={[
                 styles.notificationRow,
                 !item.lida && styles.notificationUnread,
@@ -134,7 +121,7 @@ export default function ProfileScreen() {
         {notificationCount > 0 ? (
           <ActionButton
             label="Marcar todas como lidas"
-            onPress={markAllNotifications}
+            onPress={readAllNotifications}
             secondary
           />
         ) : null}

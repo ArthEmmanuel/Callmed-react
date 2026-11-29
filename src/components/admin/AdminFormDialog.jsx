@@ -2,12 +2,13 @@ import { useEffect, useRef, useState } from "react";
 import Button from "../ui/Button.jsx";
 import Feedback from "../ui/Feedback.jsx";
 import { pushCallMedOverlay } from "../../utils/browserHistory.js";
+import { normalizeSelectValue } from "./formValues.js";
 
 function getInitialValues(fields, record) {
   return fields.reduce((values, field) => {
     if (record && Object.prototype.hasOwnProperty.call(record, field.name)) {
       const value = record[field.name];
-      values[field.name] =
+      const text =
         field.type === "json" && value && typeof value === "object"
           ? JSON.stringify(value, null, 2)
           : field.type === "date" && typeof value === "string"
@@ -15,6 +16,7 @@ function getInitialValues(fields, record) {
           : value == null
             ? ""
             : String(value);
+      values[field.name] = normalizeSelectValue(field, text);
     } else {
       values[field.name] = field.defaultValue || "";
     }
