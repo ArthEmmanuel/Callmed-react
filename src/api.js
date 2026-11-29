@@ -32,12 +32,19 @@ export async function apiRequest(path, options = {}) {
       signal: controller.signal,
     });
   } catch (error) {
+    clearTimeout(timeout);
     if (error?.name === "AbortError") {
-      throw new Error("A API demorou para responder. Tente novamente.");
+      const timeoutError = new Error(
+        "A API demorou para responder. Tente novamente.",
+      );
+      timeoutError.code = "API_TIMEOUT";
+      throw timeoutError;
     }
-    throw new Error(
+    const connectionError = new Error(
       "Não foi possível conectar à API. Verifique a URL do backend e sua conexão.",
     );
+    connectionError.code = "API_CONNECTION_ERROR";
+    throw connectionError;
   } finally {
     clearTimeout(timeout);
   }
@@ -51,6 +58,19 @@ export async function apiRequest(path, options = {}) {
     }
     const error = new Error(data?.erro || "Sessão expirada. Entre novamente.");
     error.status = response.status;
+    error.code = "API_AUTH_ERROR";
+    throw error;
+  }
+  if (response.status === 403) {
+    const error = new Error(data?.erro || "Acesso não autorizado.");
+    error.status = response.status;
+    error.code = "API_FORBIDDEN";
+    throw error;
+  }
+  if (response.status === 404) {
+    const error = new Error(data?.erro || "Recurso não encontrado.");
+    error.status = response.status;
+    error.code = "API_NOT_FOUND";
     throw error;
   }
   if (!response.ok) {
@@ -58,6 +78,7 @@ export async function apiRequest(path, options = {}) {
       data?.erro || "Não foi possível concluir a solicitação.",
     );
     error.status = response.status;
+    error.code = "API_ERROR";
     throw error;
   }
   return data;
