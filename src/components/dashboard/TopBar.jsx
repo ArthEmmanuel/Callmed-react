@@ -97,7 +97,7 @@ export default function TopBar({
 
   return (
     <header className="topbar">
-      <Brand />
+      <Brand symbol />
       <div className="account">
         <div className="notification-center" ref={centerRef}>
           <Button

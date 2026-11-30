@@ -5,6 +5,7 @@ import CarePortal from "./components/dashboard/CarePortal.jsx";
 import Button from "./components/ui/Button.jsx";
 import Feedback from "./components/ui/Feedback.jsx";
 import { useAccessibility } from "./accessibility/AccessibilityContext.jsx";
+import { callmedIcon } from "./brandAssets.js";
 import {
   clearAppExitConfirmation,
   confirmAppExit,
@@ -307,9 +308,7 @@ export default function App() {
   if (booting) {
     return (
       <main className="loading-screen" aria-live="polite" id="conteudo" tabIndex={-1}>
-        <div aria-hidden="true" className="brand-mark">
-          C
-        </div>
+        <img aria-hidden="true" alt="" className="brand-mark" src={callmedIcon} />
         <p>Conectando à sua conta...</p>
       </main>
     );

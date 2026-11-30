@@ -29,20 +29,20 @@ export const DEMO_ACCOUNTS =
     : [
         {
           id: "admin",
-          label: "Administrador",
-          name: "Administradora Fictícia 1",
-          initials: "A",
+          label: "Administradora",
+          name: "Helena",
+          initials: "H",
         },
         {
           id: "doctor",
           label: "Médico",
-          name: "Dra. Carla Andrade",
-          initials: "C",
+          name: "Dr. Altemar",
+          initials: "A",
         },
         {
           id: "patient",
           label: "Paciente",
-          name: "Paciente Fictícia 1",
-          initials: "P",
+          name: "Sabrina",
+          initials: "S",
         },
       ];

@@ -1,7 +1,9 @@
-import logo from "../../assets/logo.png";
+import { callmedIcon, callmedLogo } from "../brandAssets.js";
 
-export default function Brand({ light = false }) {
-  const logoImage = <img alt="" className="brand-logo" src={logo} />;
+export default function Brand({ light = false, symbol = false }) {
+  const useSymbol = symbol || light;
+  const source = useSymbol ? callmedIcon : callmedLogo;
+  const logoImage = <img alt="" className="brand-logo" src={source} />;
 
   return (
     <a

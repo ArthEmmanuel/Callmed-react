@@ -233,12 +233,15 @@ async function main() {
       .click();
     await page.getByLabel("Especialidade").selectOption({ label: "Cardiologia" });
     await page.getByRole("button", { name: "Encontrar profissionais" }).click();
-    await page.getByText("Dra. Ana Souza").waitFor({ state: "visible", timeout: 15_000 });
+    await page.getByText("Dra. Luiza Ferreira").waitFor({ state: "visible", timeout: 15_000 });
     if (await page.getByText("Dr. Altemar").count()) {
       throw new Error("Filtro deixou aparecer profissional incompatível.");
     }
 
-    await page.getByRole("button", { name: "Solicitar consulta", exact: true }).click();
+    await page
+      .getByRole("button", { name: "Solicitar consulta", exact: true })
+      .first()
+      .click();
     await page.getByText(/Aguarde a confirma/).waitFor({ state: "visible", timeout: 15_000 });
     await page.getByRole("button", { name: "Acessibilidade", exact: true }).click();
     await page.getByLabel("Tema").selectOption("dark");

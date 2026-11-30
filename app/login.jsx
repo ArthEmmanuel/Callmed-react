@@ -58,7 +58,7 @@ export default function LoginScreen() {
   return (
     <Page style={styles.page}>
       <View style={styles.brand}>
-        <Image accessibilityLabel="Logo CallMed" source={require("../assets/logo.png")} style={styles.logo} />
+        <Image accessibilityLabel="Símbolo CallMed" source={require("../assets/icon.png")} style={styles.logo} />
         <Text style={styles.brandName}>CallMed</Text>
       </View>
       <Heading
@@ -101,7 +101,7 @@ export default function LoginScreen() {
 const styles = StyleSheet.create({
   page: { justifyContent: "center", paddingVertical: 36 },
   brand: { flexDirection: "row", alignItems: "center", gap: 10, marginBottom: 14 },
-  logo: { width: 42, height: 42, borderRadius: 10 },
+  logo: { width: 48, height: 48, borderRadius: 12 },
   brandName: { color: theme.colors.text, fontSize: 20, fontWeight: "800" },
   switchRow: { flexDirection: "row", justifyContent: "center", gap: 7, marginTop: 4 },
   switchText: { color: theme.colors.secondary, fontSize: 15 },
