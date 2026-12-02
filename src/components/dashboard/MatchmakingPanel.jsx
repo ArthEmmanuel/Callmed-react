@@ -7,6 +7,7 @@ import {
 } from "../../services/userSettings.js";
 import Button from "../ui/Button.jsx";
 import Feedback from "../ui/Feedback.jsx";
+import { doctorModalities, modalityLabel, MODALITY_OPTIONS, ALL_MODALITIES, PRESENCIAL, ONLINE } from "../../utils/modality.js";
 
 export default function MatchmakingPanel({
   need,
@@ -52,6 +53,7 @@ export default function MatchmakingPanel({
   appointmentDate,
   setAppointmentDate,
   onBook,
+  onOpenProfile,
   booking,
 }) {
   const [selectedHours, setSelectedHours] = useState({});
@@ -278,6 +280,11 @@ export default function MatchmakingPanel({
               ? `${compatibility.pontuacao}% de correspondência`
               : "Correspondência não calculada"}
           </span>
+          {(doctor.isDemo || doctor.is_demo || doctor.perfilDemonstrativo) && (
+            <span className="match-badge demo-badge" title="Perfil demonstrativo — dados fictícios, não verificados">
+              Perfil demonstrativo
+            </span>
+          )}
         </div>
         <h3>{doctor.nome}</h3>
         <p className="doctor-specialty">{doctor.especialidade}</p>
@@ -297,11 +304,9 @@ export default function MatchmakingPanel({
             {doctor.generoProfissional || doctor.genero}
           </p>
         )}
-        {doctor.modalidade && (
-          <p className="doctor-profile-line">
-            Modalidade cadastrada: {profileText(doctor.modalidade)}
-          </p>
-        )}
+        <p className="doctor-profile-line">
+          Modalidade: {doctorModalities(doctor).map(modalityLabel).join(" + ")}
+        </p>
         {compatibility?.criterios?.length > 0 && (
           <details className="doctor-profile-details">
             <summary>Por que este profissional apareceu</summary>
@@ -356,6 +361,13 @@ export default function MatchmakingPanel({
             {isCompared ? "Remover da comparação" : "Comparar"}
           </Button>
         </div>
+        {typeof onOpenProfile === "function" && (
+          <div className="match-card-actions">
+            <Button onClick={() => onOpenProfile(doctor)} type="button" variant="quiet-light">
+              Ver perfil
+            </Button>
+          </div>
+        )}
         <div className="booking-controls">
           <label>
             Horário
@@ -569,9 +581,8 @@ export default function MatchmakingPanel({
                 value={modality}
               >
                 <option value="">Todas as modalidades</option>
-                {modalities.map((item) => (
-                  <option key={item} value={item}>{item}</option>
-                ))}
+                <option value={PRESENCIAL}>Presencial</option>
+                <option value={ONLINE}>Online</option>
               </select>
             </label>
             <label>
@@ -680,6 +691,12 @@ export default function MatchmakingPanel({
         As sugestões são informativas e não substituem avaliação, diagnóstico
         ou orientação profissional.
       </p>
+      <p className="medical-note demo-data-note">
+        Este ambiente utiliza dados fictícios para demonstração. Profissionais,
+        clínicas, avaliações e disponibilidades não representam cadastros ou
+        agendamentos reais. Profissionais marcados como demonstrativos não são
+        verificados.
+      </p>
 
       {recommendations.length > 0 && (
         <div className="recommendation-list">
@@ -715,7 +732,7 @@ export default function MatchmakingPanel({
                     <p><strong>Especialidades:</strong> {doctor.especialidades.join(" · ")}</p>
                     <p><strong>Clínicas:</strong> {doctor.clinicas.map((item) => item.nome).join(" · ") || "Não informada"}</p>
                     <p><strong>Localização:</strong> {profileText(doctor.localizacao || doctor.cidade || doctor.endereco) || "Não informada"}</p>
-                    <p><strong>Modalidade:</strong> {profileText(doctor.modalidade) || "Não informada"}</p>
+                    <p><strong>Modalidade:</strong> {doctorModalities(doctor).map(modalityLabel).join(" + ")}</p>
                     <p><strong>Formação:</strong> {profileText(doctor.formacao) || "Não informada"}</p>
                   </article>
                 ))}

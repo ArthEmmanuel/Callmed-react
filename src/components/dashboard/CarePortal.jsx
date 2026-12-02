@@ -15,6 +15,7 @@ import {
   updateProfile,
 } from "../../services/directory.js";
 import { formatDate, getTomorrowDate } from "../../utils/date.js";
+import { normalizeModality, PRESENCIAL, ONLINE } from "../../utils/modality.js";
 import AppointmentsPanel from "./AppointmentsPanel.jsx";
 import HomeOverview from "./HomeOverview.jsx";
 import MatchmakingPanel from "./MatchmakingPanel.jsx";
@@ -32,6 +33,7 @@ import ProfessionalRequestsPanel from "./ProfessionalRequestsPanel.jsx";
 import ProfessionalPatientsPanel from "./ProfessionalPatientsPanel.jsx";
 import ProfessionalAvailabilityPanel from "./ProfessionalAvailabilityPanel.jsx";
 import ProfessionalNotificationsPanel from "./ProfessionalNotificationsPanel.jsx";
+import ProfessionalProfilePanel from "./ProfessionalProfilePanel.jsx";
 
 const PATIENT_SECTIONS = [
   { id: "home", label: "Início", icon: "⌂" },
@@ -116,6 +118,7 @@ export default function CarePortal({ user, role, onLogout, onUserUpdate }) {
   const [matchBusy, setMatchBusy] = useState(false);
   const [booking, setBooking] = useState({});
   const [bookedMessage, setBookedMessage] = useState("");
+  const [viewedProfessional, setViewedProfessional] = useState(null);
   const [appointmentDate, setAppointmentDate] = useState(getTomorrowDate);
   const [profile, setProfile] = useState(user);
   const [ownDoctorProfile, setOwnDoctorProfile] = useState(null);
@@ -185,21 +188,25 @@ export default function CarePortal({ user, role, onLogout, onUserUpdate }) {
     [clinics],
   );
   const availableModalities = useMemo(() => {
+    // Modalidades canônicas PRESENCIAL/ONLINE; lê `modalidades` + legado `modalidade`.
+    const order = { PRESENCIAL: 0, ONLINE: 1 };
     const values = doctors
       .filter(
         (doctor) =>
           String(doctor.status || "ativo").toLocaleLowerCase("pt-BR") === "ativo",
       )
-      .flatMap((doctor) =>
-        Array.isArray(doctor.modalidade)
-          ? doctor.modalidade
-          : [doctor.modalidade],
-      )
-      .filter((value) => typeof value === "string" && value.trim())
-      .map((value) => value.trim());
-    return [...new Map(
-      values.map((value) => [value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("pt-BR"), value]),
-    ).values()].sort((left, right) => left.localeCompare(right, "pt-BR"));
+      .flatMap((doctor) => {
+        const list = [];
+        for (const field of ["modalidades", "modalidade"]) {
+          const raw = doctor?.[field];
+          if (Array.isArray(raw)) list.push(...raw);
+          else if (raw) list.push(raw);
+        }
+        return list;
+      })
+      .map((value) => normalizeModality(value))
+      .filter(Boolean);
+    return [...new Set(values)].sort((a, b) => (order[a] ?? 9) - (order[b] ?? 9));
   }, [doctors]);
 
   useEffect(() => {
@@ -300,6 +307,7 @@ export default function CarePortal({ user, role, onLogout, onUserUpdate }) {
           const result = await getDoctorAvailability(
             doctor.id,
             appointmentDate,
+            { modality: selectedModality || undefined },
           );
           return [doctor.id, result];
         } catch (requestError) {
@@ -317,7 +325,7 @@ export default function CarePortal({ user, role, onLogout, onUserUpdate }) {
     return () => {
       active = false;
     };
-  }, [appointmentDate, recommendations]);
+  }, [appointmentDate, recommendations, selectedModality]);
 
   function handleMatchCriteriaChange() {
     matchRequestIdRef.current += 1;
@@ -421,9 +429,18 @@ export default function CarePortal({ user, role, onLogout, onUserUpdate }) {
     handleMatchCriteriaChange();
   }
 
+  function openProfessionalProfile(doctor) {
+    setViewedProfessional(doctor || null);
+    navigateSection("professional-profile");
+  }
+
   async function handleBooking(doctor, slot) {
     const hour = slot?.hora;
     if (!hour) return;
+    const appointmentModality =
+      normalizeModality(slot?.modalidade) ||
+      normalizeModality(selectedModality) ||
+      PRESENCIAL;
     const requestKey = appointmentRequestKey(
       triageContext?.pacienteId || user.id,
       doctor.id,
@@ -441,9 +458,10 @@ export default function CarePortal({ user, role, onLogout, onUserUpdate }) {
         doctorId: doctor.id,
         date: appointmentDate,
         hour,
-        clinicId: slot.clinicaId,
+        clinicId: appointmentModality === ONLINE ? null : slot.clinicaId,
         triageId: triageContext?.id,
         clientRequestId,
+        modality: appointmentModality,
       });
       appointmentRequestIdsRef.current.delete(requestKey);
       setBooking((current) => ({ ...current, [doctor.id]: "" }));
@@ -687,6 +705,7 @@ export default function CarePortal({ user, role, onLogout, onUserUpdate }) {
           onPageChange={(page) => handleMatch(null, page)}
           onClearFilters={clearMatchFilters}
           onBook={handleBooking}
+          onOpenProfile={openProfessionalProfile}
           onSearch={handleMatch}
           recommendations={recommendations}
           selectedSpecialty={selectedSpecialty}
@@ -705,6 +724,13 @@ export default function CarePortal({ user, role, onLogout, onUserUpdate }) {
             triageContext?.especialidades_sugeridas?.justificativas || []
           }
           catalogSpecialties={visibleSpecialties}
+        />
+      )}
+      {activeSection === "professional-profile" && role === "paciente" && (
+        <ProfessionalProfilePanel
+          doctor={viewedProfessional}
+          onBack={() => navigateSection("matchmaking")}
+          onBook={(doctor) => { setViewedProfessional(doctor); navigateSection("matchmaking"); }}
         />
       )}
       {activeSection === "triage" && role === "paciente" && (

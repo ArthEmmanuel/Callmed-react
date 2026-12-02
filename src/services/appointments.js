@@ -1,15 +1,18 @@
 import { apiRequest } from "../api.js";
 import { createRequestId } from "../utils/requestId.js";
+import { normalizeModality, ONLINE, PRESENCIAL } from "../utils/modality.js";
 
 export async function getAppointments() {
   const records = await apiRequest("/agendamentos");
   return Array.isArray(records) ? records : [];
 }
 
-export async function getDoctorAvailability(doctorId, date, { clinicId, hour } = {}) {
+export async function getDoctorAvailability(doctorId, date, { clinicId, hour, modality } = {}) {
   const query = new URLSearchParams({ data: date });
   if (clinicId) query.set("clinicaId", clinicId);
   if (hour) query.set("hora", hour);
+  const canonicalModality = normalizeModality(modality);
+  if (canonicalModality) query.set("modalidade", canonicalModality);
   const availability = await apiRequest(
     `/medicos/${encodeURIComponent(doctorId)}/disponibilidade?${query}`,
   );
@@ -27,6 +30,7 @@ export async function createAppointment({
   clinicId,
   triageId,
   clientRequestId,
+  modality,
 }) {
   const payload = {
     pacienteId: patientId,
@@ -35,7 +39,10 @@ export async function createAppointment({
     hora: hour,
     clientRequestId: clientRequestId || createRequestId(),
   };
-  if (clinicId) payload.clinicaId = clinicId;
+  const canonicalModality = normalizeModality(modality);
+  if (canonicalModality) payload.modalidade = canonicalModality;
+  // Presencial exige clínica vinculada; Online não exige unidade física.
+  if (clinicId && canonicalModality !== ONLINE) payload.clinicaId = clinicId;
   if (triageId) payload.triagemId = triageId;
 
   return apiRequest("/agendamentos", {

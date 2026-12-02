@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { updateProfessionalProfile } from "../../services/directory.js";
 import Button from "../ui/Button.jsx";
 import Feedback from "../ui/Feedback.jsx";
+import { normalizeModality, PRESENCIAL, ONLINE } from "../../utils/modality.js";
 
 const DAYS = [
   ["1", "Segunda-feira"],
@@ -109,12 +110,12 @@ function getSchedule(entry) {
 }
 
 function getModalities(doctor) {
-  const raw = doctor?.modalidades ?? doctor?.modalidade;
-  const list = Array.isArray(raw) ? raw : raw ? [raw] : [];
-  const normalized = list
-    .map((item) => String(item || "").trim().toLowerCase())
-    .filter((item) => ["presencial", "online"].includes(item));
-  return normalized.length ? [...new Set(normalized)] : ["presencial"];
+  const raw = [
+    ...(Array.isArray(doctor?.modalidades) ? doctor.modalidades : doctor?.modalidades ? [doctor.modalidades] : []),
+    ...(Array.isArray(doctor?.modalidade) ? doctor.modalidade : doctor?.modalidade ? [doctor.modalidade] : []),
+  ];
+  const normalized = raw.map((item) => normalizeModality(item)).filter(Boolean);
+  return normalized.length ? [...new Set(normalized)] : [PRESENCIAL];
 }
 
 function isValidSchedule(schedule) {
@@ -329,16 +330,16 @@ export default function ProfessionalAvailabilityPanel({
             <legend>Modalidades oferecidas</legend>
             <label className="check-label">
               <input
-                checked={modalities.includes("presencial")}
-                onChange={() => toggleModality("presencial")}
+                checked={modalities.includes(PRESENCIAL)}
+                onChange={() => toggleModality(PRESENCIAL)}
                 type="checkbox"
               />
               Presencial
             </label>
             <label className="check-label">
               <input
-                checked={modalities.includes("online")}
-                onChange={() => toggleModality("online")}
+                checked={modalities.includes(ONLINE)}
+                onChange={() => toggleModality(ONLINE)}
                 type="checkbox"
               />
               Online (teleconsulta)

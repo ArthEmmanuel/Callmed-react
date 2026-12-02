@@ -1,4 +1,5 @@
 import { apiRequest } from "../api.js";
+import { normalizeModality } from "../utils/modality.js";
 
 export async function findProfessionals({
   patientId,
@@ -36,7 +37,8 @@ export async function findProfessionals({
   if (clinic) payload.clinica = clinic;
   if (clinicId) payload.clinicaId = clinicId;
   if (location) payload.localizacao = location;
-  if (modality) payload.modalidade = modality;
+  const canonicalModality = normalizeModality(modality);
+  if (canonicalModality) payload.modalidade = canonicalModality;
   if (period) payload.periodo = period;
   if (date) payload.data = date;
   if (hour) payload.hora = hour;

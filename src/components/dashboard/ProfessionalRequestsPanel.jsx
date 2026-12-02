@@ -281,7 +281,7 @@ export default function ProfessionalRequestsPanel({
                   <div className="professional-request-meta">
                     {item.medicoEspecialidade && <span>{item.medicoEspecialidade}</span>}
                     {item.clinicaNome && <span>{item.clinicaNome}</span>}
-                    <span>{item.modalidade || "presencial"}</span>
+                    <span>{item.modalidade || "PRESENCIAL"}</span>
                     {item.criadoEm && <span>Solicitada em {formatDate(item.criadoEm)}</span>}
                   </div>
                   {item.motivoRecusa && (
@@ -454,7 +454,7 @@ export default function ProfessionalRequestsPanel({
           <p><strong>Paciente:</strong> {selectedRequest.pacienteNome || "Paciente"}</p>
           <p><strong>Especialidade:</strong> {selectedRequest.medicoEspecialidade || "Não informada"}</p>
           <p><strong>Data solicitada:</strong> {formatDate(selectedRequest.data)} às {selectedRequest.hora}</p>
-          <p><strong>Modalidade:</strong> {selectedRequest.modalidade || "presencial"}</p>
+          <p><strong>Modalidade:</strong> {selectedRequest.modalidade || "PRESENCIAL"}</p>
           {selectedRequest.clinicaNome && <p><strong>Clínica:</strong> {selectedRequest.clinicaNome}</p>}
           {selectedRequest.criadoEm && <p><strong>Solicitada em:</strong> {formatDate(selectedRequest.criadoEm)}</p>}
           {selectedRequest.observacoes && <p><strong>Observações:</strong> {selectedRequest.observacoes}</p>}

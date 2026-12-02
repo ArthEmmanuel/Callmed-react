@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { requestProfessionalValidation } from "../../services/directory.js";
 import Button from "../ui/Button.jsx";
+import { normalizeModality, PRESENCIAL, ONLINE } from "../../utils/modality.js";
 import Feedback from "../ui/Feedback.jsx";
 
 function getPatientForm(user) {
@@ -13,12 +14,15 @@ function getPatientForm(user) {
 }
 
 function normalizeModalities(doctor, user) {
-  const raw = doctor?.modalidades ?? doctor?.modalidade ?? user?.modalidade;
-  const list = Array.isArray(raw) ? raw : raw ? [raw] : [];
-  const normalized = list
-    .map((item) => String(item || "").trim().toLowerCase())
-    .filter((item) => ["presencial", "online"].includes(item));
-  return normalized.length ? [...new Set(normalized)] : ["presencial"];
+  const raw = [
+    ...(Array.isArray(doctor?.modalidades) ? doctor.modalidades : doctor?.modalidades ? [doctor.modalidades] : []),
+    ...(Array.isArray(doctor?.modalidade) ? doctor.modalidade : doctor?.modalidade ? [doctor.modalidade] : []),
+    ...(Array.isArray(user?.modalidade) ? user.modalidade : user?.modalidade ? [user.modalidade] : []),
+  ];
+  const normalized = raw
+    .map((item) => normalizeModality(item))
+    .filter(Boolean);
+  return normalized.length ? [...new Set(normalized)] : [PRESENCIAL];
 }
 
 function getDoctorForm(user, doctor) {
@@ -480,16 +484,16 @@ export default function ProfilePanel({
           <legend>Modalidades de atendimento</legend>
           <label className="check-label">
             <input
-              checked={(form.modalidades || []).includes("presencial")}
-              onChange={() => toggleDoctorModality("presencial")}
+              checked={(form.modalidades || []).includes(PRESENCIAL)}
+              onChange={() => toggleDoctorModality(PRESENCIAL)}
               type="checkbox"
             />
             Presencial
           </label>
           <label className="check-label">
             <input
-              checked={(form.modalidades || []).includes("online")}
-              onChange={() => toggleDoctorModality("online")}
+              checked={(form.modalidades || []).includes(ONLINE)}
+              onChange={() => toggleDoctorModality(ONLINE)}
               type="checkbox"
             />
             Online

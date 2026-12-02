@@ -385,7 +385,7 @@ function ProfessionalHome({
       hora: item.hora || "",
       id: item.id,
       titulo: item.pacienteNome || "Paciente",
-      subtitulo: `${item.modalidade || "presencial"} · ${labelStatus(item.status)}`,
+      subtitulo: `${item.modalidade || "PRESENCIAL"} · ${labelStatus(item.status)}`,
       status: item.status,
       consulta: item,
     })),
@@ -571,7 +571,7 @@ function ProfessionalHome({
                   <strong>{nextAppt.pacienteNome || "Paciente"}</strong>
                 </p>
                 <p>
-                  {nextAppt.modalidade || "presencial"} · {labelStatus(nextAppt.status)}
+                  {nextAppt.modalidade || "PRESENCIAL"} · {labelStatus(nextAppt.status)}
                   {nextAppt.clinicaNome ? ` · ${nextAppt.clinicaNome}` : ""}
                 </p>
                 <Button

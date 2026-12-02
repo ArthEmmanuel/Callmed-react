@@ -730,8 +730,8 @@ export default function AgendaCalendar({
             value={modality}
           >
             <option value="">Todas</option>
-            <option value="presencial">Presencial</option>
-            <option value="online">Online</option>
+            <option value="PRESENCIAL">Presencial</option>
+            <option value="ONLINE">Online</option>
           </select>
         </label>
 
@@ -873,7 +873,7 @@ export default function AgendaCalendar({
                     >
                       <strong>{meta.icon} {event.hora} · {meta.label}</strong>
                       <small>{role === "admin" ? event.profissionalNome : event.pacienteNome || event.profissionalNome}</small>
-                      <small>{event.modalidade || "presencial"}{event.duracaoMinutos ? ` · ${event.duracaoMinutos} min` : ""}</small>
+                      <small>{event.modalidade || "PRESENCIAL"}{event.duracaoMinutos ? ` · ${event.duracaoMinutos} min` : ""}</small>
                       {event.isDemo && <small>DADO FICTÍCIO — DEMONSTRAÇÃO</small>}
                     </button>
                   );
@@ -916,7 +916,7 @@ export default function AgendaCalendar({
                 <strong>{meta.icon} {event.hora} · {meta.label}</strong>
                 <span>{role === "admin" ? `${event.profissionalNome} · ${event.pacienteNome || ""}` : (event.pacienteNome || event.profissionalNome || "Consulta")}</span>
                 <span>
-                  {event.modalidade || "presencial"}
+                  {event.modalidade || "PRESENCIAL"}
                   {event.duracaoMinutos ? ` · ${event.duracaoMinutos} min` : ""}
                   {event.clinicaNome ? ` · ${event.clinicaNome}` : ""}
                 </span>
@@ -958,7 +958,7 @@ export default function AgendaCalendar({
                 <strong>{meta.icon} {formatDate(event.data)} às {event.hora} · {meta.label}</strong>
                 <span>{role === "admin" ? `${event.profissionalNome} · ${event.pacienteNome || ""}` : (event.pacienteNome || event.profissionalNome || "Consulta")}</span>
                 <span>
-                  {event.modalidade || "presencial"}
+                  {event.modalidade || "PRESENCIAL"}
                   {event.duracaoMinutos ? ` · ${event.duracaoMinutos} min` : ""}
                   {event.clinicaNome ? ` · ${event.clinicaNome}` : ""}
                 </span>
