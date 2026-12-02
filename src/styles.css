@@ -1696,3 +1696,29 @@ html[data-theme="dark"] .professional-time-range input {
   .professional-timeline li { grid-template-columns: 1fr; }
   .professional-validation-form { grid-template-columns: 1fr; }
 }
+
+/* --- CallMed dashboard fix: no horizontal overflow, integral text, aligned cards --- */
+html, body { overflow-x: hidden; }
+.app-shell, .care-shell, .panel { max-width: 100%; min-width: 0; }
+.welcome { flex-wrap: wrap; gap: var(--space-3, 12px); }
+.welcome > div { min-width: 0; flex: 1 1 280px; }
+.welcome h1 { overflow-wrap: anywhere; }
+.welcome p { overflow-wrap: anywhere; word-break: break-word; max-width: 100%; }
+.welcome .welcome-icon { flex: 0 0 auto; }
+.overview-grid, .admin-stats-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.overview-card, .admin-stat-card { flex-wrap: wrap; min-width: 0; width: 100%; }
+.overview-card-copy, .admin-stat-card > span:nth-child(2) { min-width: 0; }
+.overview-card-copy span, .overview-card-copy strong { overflow-wrap: anywhere; }
+.overview-arrow { flex-shrink: 0; }
+@media (max-width: 980px) { .overview-grid, .admin-stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 480px) {
+  .overview-grid, .admin-stats-grid { grid-template-columns: 1fr; }
+  .welcome { flex-direction: column; align-items: flex-start; }
+  .app-shell { width: calc(100% - 24px); }
+  .panel { padding: 16px; }
+}
+
+/* select readability incl. dark mode; no clipped labels */
+select, option { color: var(--ink); background: var(--surface, #fff); }
+select { max-width: 100%; }
+select option { color: var(--ink); background: var(--surface, #fff); }
