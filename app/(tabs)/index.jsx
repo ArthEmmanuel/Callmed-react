@@ -173,21 +173,6 @@ export default function HomeScreen() {
     setError("");
     setMessage("");
     setBookingMessage("");
-    if (
-      !selectedSpecialty &&
-      !doctorName.trim() &&
-      !clinicId &&
-      !location.trim() &&
-      !modality &&
-      !period &&
-      !neighborhood.trim() &&
-      !coordinates &&
-      !radiusKm &&
-      !genderPreference
-    ) {
-      setError("Informe um médico, especialidade, clínica ou localização.");
-      return;
-    }
     searchBusyRef.current = true;
     const requestId = ++searchRequestIdRef.current;
     setResults([]);
