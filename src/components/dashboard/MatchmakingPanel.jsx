@@ -279,8 +279,8 @@ export default function MatchmakingPanel({
               : "Correspondência não calculada"}
           </span>
           {(doctor.isDemo || doctor.is_demo || doctor.perfilDemonstrativo) && (
-            <span className="match-badge demo-badge" title="Perfil demonstrativo — dados fictícios, não verificados">
-              Perfil demonstrativo
+            <span className="match-badge demo-badge" title="Perfil demonstrativo — dados fictícios.">
+              Perfil demonstrativo — dados fictícios.
             </span>
           )}
         </div>

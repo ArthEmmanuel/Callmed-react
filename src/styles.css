@@ -343,6 +343,7 @@ a { color: inherit; text-decoration: none; }
 .doctor-avatar { position: relative; display: grid; width: 48px; height: 48px; place-items: center; overflow: hidden; border-radius: 14px; color: var(--primary-dark); background: var(--primary-soft); font: 700 1.1rem var(--font-title); }
 .doctor-avatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .match-badge { border-radius: 20px; padding: 6px 9px; color: var(--primary-dark); background: var(--primary-soft); font-size: .68rem; font-weight: 700; }
+.demo-badge { max-width: 100%; white-space: normal; line-height: 1.25; }
 .doctor-card h3 { margin: 15px 0 2px; font: 700 1rem var(--font-title); }
 .doctor-specialty { margin: 0; color: var(--primary); font-size: .82rem; font-weight: 600; }
 .doctor-crm { margin: 5px 0 0; color: var(--muted); font-size: .72rem; }
