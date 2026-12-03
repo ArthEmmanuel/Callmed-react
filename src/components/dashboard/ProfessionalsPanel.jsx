@@ -166,6 +166,11 @@ export default function ProfessionalsPanel({
                   <p className="doctor-specialty">
                     {doctor.especialidade || "Especialidade não informada"}
                   </p>
+                  {(doctor.isDemo || doctor.is_demo || doctor.perfilDemonstrativo) && (
+                    <span className="match-badge">
+                      Perfil demonstrativo — dados fictícios.
+                    </span>
+                  )}
                   <p>{doctor.clinicaNome || doctor.clinica || "Clínica não informada"}</p>
                   {doctor.crm && <p className="doctor-crm">CRM {doctor.crm}</p>}
                   {canMatch && (

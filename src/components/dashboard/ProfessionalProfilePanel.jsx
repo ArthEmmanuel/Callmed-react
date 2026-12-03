@@ -43,7 +43,7 @@ export default function ProfessionalProfilePanel({
 
       {isDemo && (
         <p className="match-badge demo-badge" role="status">
-          Perfil demonstrativo — dados fictícios, não verificados
+          Perfil demonstrativo — dados fictícios.
         </p>
       )}
       {!verificado && <p className="medical-note">Não verificado.</p>}
