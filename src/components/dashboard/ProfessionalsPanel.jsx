@@ -1,12 +1,50 @@
 import { useMemo, useState } from "react";
 import Button from "../ui/Button.jsx";
 import Feedback from "../ui/Feedback.jsx";
+import { doctorModalities, ONLINE, PRESENCIAL } from "../../utils/modality.js";
 
 const DIRECTORY_TABS = [
   { id: "doctors", label: "Profissionais" },
   { id: "clinics", label: "Clínicas" },
   { id: "specialties", label: "Especialidades" },
 ];
+
+function doctorClinicLabel(doctor, clinics) {
+  const clinicIds = new Set(
+    [
+      doctor.clinicaId,
+      ...(Array.isArray(doctor.clinicaIds) ? doctor.clinicaIds : []),
+      ...(Array.isArray(doctor.clinicasIds) ? doctor.clinicasIds : []),
+    ]
+      .filter((id) => id != null)
+      .map(String),
+  );
+  const linkedClinicNames = clinics
+    .filter((clinic) => clinicIds.has(String(clinic.id)))
+    .map((clinic) => clinic.nome || clinic.name)
+    .filter((name) => typeof name === "string" && name.trim());
+  const embeddedClinicNames = Array.isArray(doctor.clinicas)
+    ? doctor.clinicas.map((clinic) => clinic?.nome || clinic?.name)
+    : [];
+  const names = [
+    ...new Set(
+      [...embeddedClinicNames, ...linkedClinicNames].filter(
+        (name) => typeof name === "string" && name.trim(),
+      ),
+    ),
+  ];
+  const explicitName = [doctor.clinicaNome, doctor.clinica].find(
+    (name) => typeof name === "string" && name.trim(),
+  );
+  if (explicitName) return explicitName;
+  if (names.length) return names.join(" · ");
+
+  const modalities = doctorModalities(doctor);
+  if (modalities.includes(ONLINE) && !modalities.includes(PRESENCIAL)) {
+    return "Atendimento remoto";
+  }
+  return "Clínica não informada";
+}
 
 export default function ProfessionalsPanel({
   doctors,
@@ -171,7 +209,7 @@ export default function ProfessionalsPanel({
                       Perfil demonstrativo — dados fictícios.
                     </span>
                   )}
-                  <p>{doctor.clinicaNome || doctor.clinica || "Clínica não informada"}</p>
+                  <p>{doctorClinicLabel(doctor, clinics)}</p>
                   {doctor.crm && <p className="doctor-crm">CRM {doctor.crm}</p>}
                   {canMatch && (
                     <Button
