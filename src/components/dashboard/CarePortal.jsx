@@ -103,7 +103,6 @@ export default function CarePortal({ user, role, onLogout, onUserUpdate }) {
   const [patientCoordinates, setPatientCoordinates] = useState(null);
   const [radiusKm, setRadiusKm] = useState("");
   const [genderPreference, setGenderPreference] = useState("");
-  const [genderMandatory, setGenderMandatory] = useState(false);
   const [sortBy, setSortBy] = useState("relevance");
   const [matchPagination, setMatchPagination] = useState({
     pagina: 1,
@@ -344,7 +343,7 @@ export default function CarePortal({ user, role, onLogout, onUserUpdate }) {
     setBookedMessage("");
   }
 
-  async function handleMatch(event, page = 1) {
+  async function handleMatch(event, page = 1, criteria = {}) {
     event?.preventDefault();
     if (matchRequestBusyRef.current) return;
     matchRequestBusyRef.current = true;
@@ -371,8 +370,10 @@ export default function CarePortal({ user, role, onLogout, onUserUpdate }) {
         latitude: patientCoordinates?.latitude,
         longitude: patientCoordinates?.longitude,
         radiusKm: radiusKm || undefined,
-        genderPreference: genderPreference || undefined,
-        genderMandatory,
+        genderPreference:
+          criteria.genderPreference !== undefined
+            ? criteria.genderPreference || undefined
+            : genderPreference || undefined,
         page,
         pageSize: 10,
         sortBy,
@@ -415,6 +416,12 @@ export default function CarePortal({ user, role, onLogout, onUserUpdate }) {
     }
   }
 
+  function handleGenderPreferenceChange(value) {
+    setGenderPreference(value);
+    handleMatchCriteriaChange();
+    void handleMatch(null, 1, { genderPreference: value });
+  }
+
   function clearMatchFilters() {
     setSelectedSpecialty("");
     setSelectedModality("");
@@ -423,7 +430,6 @@ export default function CarePortal({ user, role, onLogout, onUserUpdate }) {
     setPatientCoordinates(null);
     setRadiusKm("");
     setGenderPreference("");
-    setGenderMandatory(false);
     setSortBy("relevance");
     setManualFilters({ doctor: "", clinicId: "", location: "" });
     handleMatchCriteriaChange();
@@ -495,9 +501,6 @@ export default function CarePortal({ user, role, onLogout, onUserUpdate }) {
     setNeighborhood(triage?.preferencias?.bairro || "");
     setGenderPreference(
       triage?.preferencias?.genero_profissional || "",
-    );
-    setGenderMandatory(
-      Boolean(triage?.preferencias?.genero_obrigatorio),
     );
     setRadiusKm(
       triage?.preferencias?.raio_km
@@ -695,9 +698,7 @@ export default function CarePortal({ user, role, onLogout, onUserUpdate }) {
           radiusKm={radiusKm}
           setRadiusKm={setRadiusKm}
           genderPreference={genderPreference}
-          setGenderPreference={setGenderPreference}
-          genderMandatory={genderMandatory}
-          setGenderMandatory={setGenderMandatory}
+          onGenderPreferenceChange={handleGenderPreferenceChange}
           sortBy={sortBy}
           setSortBy={setSortBy}
           pagination={matchPagination}

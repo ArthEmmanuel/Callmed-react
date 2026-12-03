@@ -139,8 +139,11 @@ do repositório em memória; não realiza chamadas reais ao banco ou a serviços
 Na revisão atual, o fluxo completo passou para paciente, médico, administrador,
 filtros, acessibilidade e responsividade em múltiplas larguras.
 
-A busca web e mobile pode informar bairro/região, raio aproximado e preferência
-explícita por profissional mulher ou homem. O navegador solicita geolocalização
+A busca web e mobile pode informar bairro/região, raio aproximado e filtrar
+explicitamente por gênero profissional declarado. Essa seleção inicia uma nova
+busca na primeira página; somente perfis com gênero declarado compatível são
+incluídos e perfis sem declaração reconhecida não são classificados por nome
+ou título. O navegador solicita geolocalização
 somente após ação do usuário; no Expo a permissão é solicitada pelo módulo
 `expo-location`. Negar ou não disponibilizar localização não bloqueia a busca
 manual por cidade/bairro. O frontend não transforma ausência de gênero ou

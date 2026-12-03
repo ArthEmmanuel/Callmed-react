@@ -33,9 +33,7 @@ export default function MatchmakingPanel({
   radiusKm,
   setRadiusKm,
   genderPreference,
-  setGenderPreference,
-  genderMandatory,
-  setGenderMandatory,
+  onGenderPreferenceChange,
   sortBy,
   setSortBy,
   pagination,
@@ -545,31 +543,22 @@ export default function MatchmakingPanel({
               </select>
             </label>
             <label>
-              Preferência por profissional
+              Gênero profissional declarado
               <select
-                onChange={(event) => {
-                  setGenderPreference(event.target.value);
-                  onCriteriaChange();
-                }}
+                onChange={(event) =>
+                  onGenderPreferenceChange(event.target.value)
+                }
                 value={genderPreference}
               >
-                <option value="">Não informar</option>
-                <option value="feminino">Prefiro profissional mulher</option>
-                <option value="masculino">Prefiro profissional homem</option>
+                <option value="">Todos os profissionais</option>
+                <option value="feminino">Mulheres</option>
+                <option value="masculino">Homens</option>
               </select>
             </label>
             {genderPreference && (
-              <label className="check-label">
-                <input
-                  checked={genderMandatory}
-                  onChange={(event) => {
-                    setGenderMandatory(event.target.checked);
-                    onCriteriaChange();
-                  }}
-                  type="checkbox"
-                />
-                Somente profissionais desta preferência
-              </label>
+              <p className="optional">
+                A busca inclui somente perfis com gênero declarado compatível.
+              </p>
             )}
             <label>
               Modalidade <span className="optional">(opcional)</span>

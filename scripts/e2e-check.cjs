@@ -158,6 +158,104 @@ async function checkCanonicalFixtureAccounts(browser) {
   }
 }
 
+async function checkGenderFilterRefetch(browser) {
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  const requests = [];
+  let resolveFirstRequest;
+  const firstRequestSeen = new Promise((resolve) => {
+    resolveFirstRequest = resolve;
+  });
+  currentStage = "strict gender filter refetch and stale-response handling";
+
+  await login(page, "paciente.qa1@callmed.test");
+  await page.waitForURL(/\/paciente$/, { timeout: 15_000 });
+  await page.route("**/api/medicos/*/disponibilidade*", async (route) => {
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({ horarios: [] }),
+    });
+  });
+  await page.route("**/api/matchmaking", async (route) => {
+    const request = route.request().postDataJSON();
+    requests.push(request);
+    if (requests.length === 1) {
+      resolveFirstRequest(request);
+      await delay(800);
+    }
+    const feminine = request.generoProfissional === "feminino";
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        recomendacoes: [
+          {
+            id: feminine ? 901 : 902,
+            nome: feminine ? "Resultado obsoleto" : "Resultado masculino atual",
+            especialidade: "Cardiologia",
+            modalidades: ["ONLINE"],
+            justificativa: "Resultado controlado para teste.",
+            compatibilidade: {
+              dados_suficientes: false,
+              criterios: [],
+              criterios_nao_verificados: [],
+            },
+          },
+        ],
+        paginacao: {
+          pagina: request.pagina,
+          por_pagina: request.porPagina,
+          total: 1,
+          total_paginas: 1,
+        },
+      }),
+    });
+  });
+
+  await page.locator('[data-section-id="matchmaking"]').click();
+  const specialty = page.getByLabel("Especialidade");
+  await specialty.selectOption({ label: "Cardiologia" });
+  const specialtyId = await specialty.inputValue();
+  await page.getByLabel(/Modalidade/).selectOption("ONLINE");
+  const gender = page.getByLabel("Gênero profissional declarado");
+  await gender.selectOption("feminino");
+  const firstRequest = await firstRequestSeen;
+  await gender.selectOption("masculino");
+  await page.getByText("Resultado masculino atual", { exact: true }).waitFor({
+    state: "visible",
+    timeout: 10_000,
+  });
+  await page.waitForTimeout(1_000);
+
+  if (requests.length !== 2) {
+    throw new Error(`Esperadas duas buscas de gênero, recebidas ${requests.length}.`);
+  }
+  for (const request of requests) {
+    if (
+      request.especialidade !== specialtyId ||
+      request.modalidade !== "ONLINE" ||
+      request.pagina !== 1 ||
+      "generoObrigatorio" in request
+    ) {
+      throw new Error(
+        `A busca automática não preservou os filtros ou não reiniciou a página: ${JSON.stringify(request)}`,
+      );
+    }
+  }
+  if (
+    firstRequest.generoProfissional !== "feminino" ||
+    requests[1].generoProfissional !== "masculino"
+  ) {
+    throw new Error("A alteração de gênero não enviou filtros estritos atualizados.");
+  }
+  if (await page.getByText("Resultado obsoleto", { exact: true }).count()) {
+    throw new Error("Uma resposta antiga substituiu o resultado da preferência atual.");
+  }
+
+  await context.close();
+}
+
 async function main() {
   const backend = start(
     path.join(backendDir, ".venv", "Scripts", "python.exe"),
@@ -439,6 +537,7 @@ async function main() {
     await adminContext.close();
 
     await checkCanonicalFixtureAccounts(browser);
+    await checkGenderFilterRefetch(browser);
 
     const viewports = [
       { label: "320", width: 320, height: 740 },
